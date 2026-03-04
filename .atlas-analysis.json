@@ -1,0 +1,79 @@
+{
+  "projectType": "saas",
+  "projectName": "Excalidraw Multi-Tabs",
+  "projectDescription": "Self-hostable Excalidraw with multi-tab support for managing multiple drawings simultaneously",
+  "theme": "palm",
+  "primaryColor": "#6965db",
+  "lightColor": "#a5a3e8",
+  "darkColor": "#4b48a8",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Overview",
+        "pages": [
+          "introduction",
+          "features"
+        ]
+      },
+      {
+        "group": "Getting Started",
+        "pages": [
+          "getting-started/quickstart",
+          "getting-started/docker-deployment",
+          "getting-started/local-development"
+        ]
+      },
+      {
+        "group": "User Guide",
+        "pages": [
+          "user-guide/managing-tabs",
+          "user-guide/importing-drawings",
+          "user-guide/local-storage"
+        ]
+      },
+      {
+        "group": "Deployment",
+        "pages": [
+          "deployment/docker",
+          "deployment/kubernetes",
+          "deployment/environment-variables"
+        ]
+      },
+      {
+        "group": "Technical Reference",
+        "pages": [
+          "technical/architecture",
+          "technical/state-management",
+          "technical/storage-system",
+          "technical/limitations"
+        ]
+      },
+      {
+        "group": "Contributing",
+        "pages": [
+          "contributing/overview",
+          "contributing/development-setup",
+          "contributing/code-style"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-tab interface for simultaneous drawings",
+    "Full Excalidraw functionality",
+    "Local storage persistence",
+    "Import from Excalidraw",
+    "Docker-ready deployment",
+    "Self-hostable"
+  ],
+  "publicApiSurface": [
+    "useAppStore - Zustand store for app state",
+    "createTab() - Create new drawing tab",
+    "updateTab(id, data) - Update tab content",
+    "deleteTab(id) - Remove tab",
+    "setCurrentTabId(id) - Switch active tab",
+    "getAppData() - Retrieve stored data",
+    "saveAppData(data) - Persist app data",
+    "getExcalidrawBoard(url) - Import from Excalidraw URL"
+  ]
+}
