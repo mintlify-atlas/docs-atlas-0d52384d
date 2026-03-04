@@ -1,0 +1,271 @@
+---
+title: 'Docker Deployment'
+description: 'Deploy Excalidraw Multi-Tabs with Docker in production'
+---
+
+Learn how to deploy Excalidraw Multi-Tabs using Docker for production environments.
+
+## Docker Image Details
+
+Excalidraw Multi-Tabs is available as a Docker image built with:
+- **Base Image**: nginx:1.27-alpine
+- **Build Stage**: node:20.19.2-slim
+- **Package Manager**: pnpm 10
+- **Web Server**: Nginx
+
+The official image is available at:
+```
+ghcr.io/montejojorge/excalidraw-multi-tabs
+```
+
+## Basic Deployment
+
+<Steps>
+  <Step title="Run the container">
+    Start the container with basic settings:
+
+    ```bash
+    docker run -d \
+      --name excalidraw-multi-tabs \
+      -p 3000:80 \
+      --restart unless-stopped \
+      ghcr.io/montejojorge/excalidraw-multi-tabs
+    ```
+
+    <Note>
+      The `-d` flag runs the container in detached mode, and `--restart unless-stopped` ensures it restarts automatically.
+    </Note>
+  </Step>
+
+  <Step title="Verify the deployment">
+    Check that the container is running:
+
+    ```bash
+    docker ps | grep excalidraw-multi-tabs
+    ```
+
+    View logs to ensure everything started correctly:
+
+    ```bash
+    docker logs excalidraw-multi-tabs
+    ```
+  </Step>
+
+  <Step title="Access the application">
+    Navigate to `http://localhost:3000` or your server's IP address.
+  </Step>
+</Steps>
+
+## Production Deployment
+
+### Using Docker Compose
+
+Create a `docker-compose.yml` file for easier management:
+
+```yaml docker-compose.yml
+version: '3.8'
+
+services:
+  excalidraw:
+    image: ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+    container_name: excalidraw-multi-tabs
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    environment:
+      - TZ=UTC
+    labels:
+      - "com.excalidraw.description=Excalidraw Multi-Tabs"
+```
+
+Start the service:
+
+```bash
+docker compose up -d
+```
+
+### Behind a Reverse Proxy
+
+If you're deploying behind a reverse proxy (nginx, Traefik, Caddy), configure it to forward requests to the container.
+
+<Tabs>
+  <Tab title="Nginx">
+    ```nginx nginx.conf
+    server {
+        listen 80;
+        server_name excalidraw.yourdomain.com;
+
+        location / {
+            proxy_pass http://localhost:3000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Caddy">
+    ```caddy Caddyfile
+    excalidraw.yourdomain.com {
+        reverse_proxy localhost:3000
+    }
+    ```
+  </Tab>
+  <Tab title="Traefik">
+    ```yaml docker-compose.yml
+    version: '3.8'
+
+    services:
+      excalidraw:
+        image: ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+        container_name: excalidraw-multi-tabs
+        restart: unless-stopped
+        labels:
+          - "traefik.enable=true"
+          - "traefik.http.routers.excalidraw.rule=Host(`excalidraw.yourdomain.com`)"
+          - "traefik.http.services.excalidraw.loadbalancer.server.port=80"
+    ```
+  </Tab>
+</Tabs>
+
+## Building Your Own Image
+
+To build a custom Docker image from source:
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/montejojorge/excalidraw-multi-tabs.git
+    cd excalidraw-multi-tabs
+    ```
+  </Step>
+
+  <Step title="Build the image">
+    ```bash
+    docker build -t excalidraw-multi-tabs:custom .
+    ```
+
+    The Dockerfile uses a multi-stage build:
+    1. **Build stage**: Installs dependencies with pnpm and builds the application
+    2. **Production stage**: Copies the built files to nginx for serving
+  </Step>
+
+  <Step title="Run your custom image">
+    ```bash
+    docker run -d -p 3000:80 excalidraw-multi-tabs:custom
+    ```
+  </Step>
+</Steps>
+
+## Environment Variables
+
+### VITE_BASE_PATH
+
+If you need to deploy the application at a subpath (e.g., `/excalidraw`), set the `VITE_BASE_PATH` environment variable during build:
+
+```dockerfile Dockerfile
+FROM node:20.19.2-slim AS build
+
+WORKDIR /app
+
+COPY . .
+
+RUN npm install -g pnpm@10
+RUN pnpm install --frozen-lockfile -r
+
+ENV VITE_BASE_PATH=/excalidraw
+RUN pnpm run build
+
+FROM nginx:1.27-alpine
+
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+<Warning>
+  `VITE_BASE_PATH` must be set at **build time**, not runtime, as it's compiled into the application.
+</Warning>
+
+## Container Management
+
+### View Logs
+
+```bash
+docker logs excalidraw-multi-tabs
+```
+
+### Stop the Container
+
+```bash
+docker stop excalidraw-multi-tabs
+```
+
+### Start the Container
+
+```bash
+docker start excalidraw-multi-tabs
+```
+
+### Remove the Container
+
+```bash
+docker rm excalidraw-multi-tabs
+```
+
+### Update to Latest Version
+
+```bash
+docker pull ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+docker stop excalidraw-multi-tabs
+docker rm excalidraw-multi-tabs
+docker run -d --name excalidraw-multi-tabs -p 3000:80 --restart unless-stopped ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+```
+
+## Data Persistence
+
+<Note>
+  Excalidraw Multi-Tabs stores all drawings in browser local storage. No server-side data persistence is required.
+</Note>
+
+Drawings are stored locally in each user's browser, which means:
+- No database or volume mounts needed
+- Data is private to each user
+- Clearing browser data will delete drawings
+- Different browsers/devices won't share drawings
+
+## Troubleshooting
+
+### Container Won't Start
+
+Check if the port is already in use:
+```bash
+lsof -i :3000
+```
+
+Use a different port if needed:
+```bash
+docker run -d -p 8080:80 ghcr.io/montejojorge/excalidraw-multi-tabs
+```
+
+### Application Not Loading
+
+1. Check container status:
+   ```bash
+   docker ps -a | grep excalidraw
+   ```
+
+2. Check logs for errors:
+   ```bash
+   docker logs excalidraw-multi-tabs
+   ```
+
+3. Verify nginx is running inside the container:
+   ```bash
+   docker exec excalidraw-multi-tabs ps aux
+   ```
+
+## Next Steps
+
+<Card title="Local Development" icon="code" href="/getting-started/local-development">
+  Learn how to set up a local development environment to contribute to the project
+</Card>

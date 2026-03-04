@@ -1,0 +1,160 @@
+---
+title: Importing Drawings
+description: How to import existing Excalidraw drawings from shared URLs into Excalidraw Multi-Tabs
+---
+
+Excalidraw Multi-Tabs allows you to import drawings from the official Excalidraw application using shareable links. This is useful for bringing external drawings into your multi-tab workspace.
+
+## How Import Works
+
+When you import an Excalidraw drawing:
+
+1. A new tab is created automatically
+2. The drawing's elements are loaded into that tab
+3. The drawing's visual settings (like background color) are preserved
+4. The new tab is named "Imported board" by default
+5. You're automatically switched to the new tab
+
+## Importing a Drawing
+
+<Steps>
+  <Step title="Get the Excalidraw share link">
+    In the official Excalidraw app:
+    - Open the **Share** menu
+    - Select **Export to link**
+    - Copy the generated URL (it will look like `https://excalidraw.com/#json=...`)
+  </Step>
+  
+  <Step title="Open the import dialog">
+    In Excalidraw Multi-Tabs, click the **Import from Excalidraw** button in the top-right corner of the tab bar.
+  </Step>
+  
+  <Step title="Paste the URL">
+    In the modal that appears:
+    - Paste the Excalidraw URL into the input field
+    - The import process begins automatically when you paste
+    
+    Alternatively, you can paste the URL and press **Enter** to submit manually.
+  </Step>
+  
+  <Step title="Wait for import to complete">
+    The application will:
+    - Validate the URL format
+    - Fetch the drawing data from Excalidraw's servers
+    - Decrypt and decompress the drawing data
+    - Create a new tab with the imported content
+  </Step>
+  
+  <Step title="Review your imported drawing">
+    The modal closes automatically, and you're taken to the new tab containing your imported drawing.
+  </Step>
+</Steps>
+
+## What Gets Imported
+
+When you import a drawing, the following data is transferred:
+
+### Drawing Elements
+All visual elements from the original Excalidraw drawing:
+- Shapes (rectangles, circles, arrows, etc.)
+- Text elements
+- Freehand drawings
+- Images
+- Element properties (colors, stroke width, opacity, etc.)
+
+### App State
+Certain visual settings are preserved:
+- **View background color**: The canvas background color from the original drawing
+
+### Not Imported
+Some settings are not imported and will use defaults:
+- Zoom level and pan position
+- Selected elements
+- Grid settings
+- Other view preferences
+
+## Valid URL Format
+
+Import URLs must:
+- Start with `https://excalidraw.com/#json=`
+- Be a valid URL structure
+- Contain the drawing data parameters (file key and private key)
+
+Example valid URL:
+```
+https://excalidraw.com/#json=1234567890,abcdef1234567890
+```
+
+## Handling Import Errors
+
+If the import fails, you'll see an error message below the input field. Common issues include:
+
+### Invalid URL Format
+
+<Warning>
+**Error**: "Invalid Excalidraw link"
+
+**Solution**: Make sure you copied the complete URL from Excalidraw's "Export to link" feature. The URL must start with `https://excalidraw.com/#json=`
+</Warning>
+
+### Failed to Load Board
+
+<Warning>
+**Error**: "Failed to load Excalidraw board" or "Could not decrypt or decompress the board data"
+
+**Possible causes**:
+- The link has expired or is no longer available on Excalidraw's servers
+- Network connectivity issues
+- The drawing data is corrupted
+- The encryption key in the URL is incorrect
+
+**Solution**: Try generating a new share link from Excalidraw and importing again.
+</Warning>
+
+### Network Issues
+
+<Warning>
+**Error**: "Unknown error" or network-related messages
+
+**Solution**: Check your internet connection. The import feature requires connectivity to fetch data from `https://json.excalidraw.com/api/v2/`
+</Warning>
+
+## After Importing
+
+Once a drawing is imported:
+
+### Rename the Tab
+
+The imported tab is automatically named "Imported board". You'll likely want to rename it:
+
+1. Make sure the imported tab is active
+2. Click on the tab title
+3. Type a descriptive name
+4. Press Enter to save
+
+See [Managing Tabs](/user-guide/managing-tabs) for details.
+
+### Edit the Drawing
+
+The imported drawing becomes a fully independent copy. You can:
+- Modify, add, or delete elements
+- Change colors, styles, and properties
+- Save changes (all changes are automatically saved to local storage)
+
+Changes you make **do not** affect the original Excalidraw drawing.
+
+### Import Multiple Drawings
+
+You can import as many drawings as you need. Each import creates a new tab, allowing you to work with multiple imported drawings side-by-side with your original creations.
+
+## Privacy and Data Flow
+
+When you import a drawing:
+
+1. The URL contains a file key and an encryption (private) key
+2. The application fetches encrypted data from Excalidraw's server (`json.excalidraw.com`)
+3. The data is decrypted locally in your browser using the private key from the URL
+4. The decrypted drawing is stored in your browser's local storage
+5. No drawing data is sent to any server owned by Excalidraw Multi-Tabs
+
+Your imported drawings remain private and are stored only in your browser.

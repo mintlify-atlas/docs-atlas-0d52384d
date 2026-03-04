@@ -1,0 +1,194 @@
+---
+title: Contributing to Excalidraw Multi-Tabs
+description: Guidelines and resources for contributing to the project
+---
+
+# Contributing to Excalidraw Multi-Tabs
+
+Thank you for your interest in contributing to Excalidraw Multi-Tabs! We welcome contributions from everyone, whether you're fixing a bug, adding a feature, improving documentation, or just exploring the codebase.
+
+## Getting Started
+
+Before you start contributing, please take a moment to:
+
+1. **Read the documentation** - Familiarize yourself with the project structure and development setup
+2. **Check existing issues** - See if someone is already working on what you have in mind
+3. **Join discussions** - Feel free to open an issue to discuss your ideas before starting work
+
+## Ways to Contribute
+
+### Code Contributions
+
+- Fix bugs or implement new features
+- Improve performance and optimization
+- Add tests to improve code coverage
+- Refactor code for better maintainability
+
+### Documentation
+
+- Improve existing documentation
+- Add examples and tutorials
+- Fix typos and clarify confusing sections
+- Translate documentation
+
+### Issue Triage
+
+- Help reproduce bugs
+- Provide additional context on issues
+- Test pull requests
+- Help others in discussions
+
+## Development Workflow
+
+### 1. Fork and Clone
+
+Fork the repository on GitHub and clone your fork locally:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/excalidraw-multi-tabs.git
+cd excalidraw-multi-tabs
+```
+
+### 2. Set Up Development Environment
+
+Follow the detailed instructions in the [Development Setup](/contributing/development-setup) guide.
+
+### 3. Create a Feature Branch
+
+Create a new branch for your work:
+
+```bash
+git checkout -b feature/amazing-feature
+```
+
+Branch naming conventions:
+- `feature/description` - For new features
+- `fix/description` - For bug fixes
+- `docs/description` - For documentation changes
+- `refactor/description` - For code refactoring
+
+### 4. Make Your Changes
+
+- Write clean, maintainable code
+- Follow the [Code Style](/contributing/code-style) guidelines
+- Add tests for new functionality
+- Update documentation as needed
+
+### 5. Test Your Changes
+
+Before submitting, ensure:
+
+```bash
+# Type checking passes
+npm run typecheck
+
+# Linting passes
+npm run lint
+
+# Code is formatted
+npm run prettier
+
+# Build succeeds
+npm run build
+```
+
+### 6. Commit Your Changes
+
+Write clear, descriptive commit messages:
+
+```bash
+git commit -m "feat: add amazing new feature"
+```
+
+Commit message conventions:
+- `feat:` - New features
+- `fix:` - Bug fixes
+- `docs:` - Documentation changes
+- `style:` - Code style changes (formatting, etc.)
+- `refactor:` - Code refactoring
+- `test:` - Adding or updating tests
+- `chore:` - Maintenance tasks
+
+### 7. Push and Create Pull Request
+
+Push your changes and open a pull request:
+
+```bash
+git push origin feature/amazing-feature
+```
+
+In your pull request:
+- Provide a clear description of the changes
+- Reference any related issues
+- Include screenshots for UI changes
+- Describe how you tested the changes
+
+## Pull Request Guidelines
+
+### Before Submitting
+
+- Ensure all tests pass
+- Update documentation if needed
+- Keep changes focused and atomic
+- Rebase on the latest main branch if needed
+
+### PR Description Template
+
+```markdown
+## Description
+Brief description of what this PR does
+
+## Type of Change
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Documentation update
+- [ ] Refactoring
+
+## Related Issues
+Fixes #123
+
+## Testing
+Describe how you tested these changes
+
+## Screenshots (if applicable)
+Add screenshots for UI changes
+```
+
+### Review Process
+
+1. A maintainer will review your PR
+2. Address any feedback or requested changes
+3. Once approved, your PR will be merged
+4. Your contribution will be included in the next release
+
+## Code of Conduct
+
+### Our Standards
+
+- Be respectful and inclusive
+- Welcome newcomers and help them learn
+- Focus on constructive feedback
+- Respect differing viewpoints and experiences
+- Accept responsibility and apologize for mistakes
+
+### Unacceptable Behavior
+
+- Harassment or discriminatory comments
+- Trolling or insulting remarks
+- Publishing others' private information
+- Any conduct inappropriate in a professional setting
+
+## Need Help?
+
+- Check the [Development Setup](/contributing/development-setup) guide
+- Review the [Code Style](/contributing/code-style) guide
+- Open an issue for questions or discussions
+- Look at existing pull requests for examples
+
+## Recognition
+
+All contributors will be recognized in the project. We appreciate every contribution, no matter how small!
+
+## License
+
+By contributing to Excalidraw Multi-Tabs, you agree that your contributions will be licensed under the MIT License.

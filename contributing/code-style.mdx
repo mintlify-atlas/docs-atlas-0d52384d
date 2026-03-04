@@ -1,0 +1,473 @@
+---
+title: Code Style Guide
+description: Coding standards and style guidelines for Excalidraw Multi-Tabs
+---
+
+# Code Style Guide
+
+This guide outlines the coding standards and style conventions used in Excalidraw Multi-Tabs. Following these guidelines ensures consistency across the codebase and makes collaboration easier.
+
+## Automated Tools
+
+We use automated tools to enforce code quality and consistency:
+
+- **ESLint** - Identifies code quality issues and potential bugs
+- **Prettier** - Enforces consistent code formatting
+- **TypeScript** - Provides static type checking
+
+### Running Code Quality Checks
+
+Before committing, always run:
+
+```bash
+# Format code
+npm run prettier
+
+# Check for linting issues
+npm run lint
+
+# Auto-fix linting issues
+npm run lint:fix
+
+# Type check
+npm run typecheck
+```
+
+## Prettier Configuration
+
+Prettier automatically formats your code according to these rules:
+
+```json
+{
+  "endOfLine": "lf",
+  "semi": true,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "useTabs": false,
+  "bracketSpacing": true
+}
+```
+
+### Key Formatting Rules
+
+- **Line endings**: LF (Unix-style)
+- **Semicolons**: Required
+- **Quotes**: Single quotes for strings
+- **Indentation**: 2 spaces (no tabs)
+- **Bracket spacing**: Enabled (`{ foo }` not `{foo}`)
+
+### Example
+
+```typescript
+// Good
+const greeting = 'Hello, world!';
+const user = { name: 'Alice', age: 30 };
+
+// Bad (will be auto-fixed by Prettier)
+const greeting = "Hello, world!"
+const user = {name: 'Alice', age: 30}
+```
+
+## ESLint Configuration
+
+ESLint enforces code quality rules beyond formatting.
+
+### Enabled Rules
+
+#### Import Sorting
+
+```javascript
+'simple-import-sort/imports': 'warn',
+'simple-import-sort/exports': 'warn',
+```
+
+Imports are automatically sorted:
+
+```typescript
+// Good - sorted automatically
+import { useState } from 'react';
+import { create } from 'zustand';
+
+import { Button } from '@/components/Button';
+import { useStore } from '@/stores/appStore';
+
+import type { Tab } from '@/types';
+```
+
+Order:
+1. External packages (React, third-party libraries)
+2. Internal imports (components, hooks, utilities)
+3. Type imports
+
+#### Prettier Integration
+
+```javascript
+'prettier/prettier': 'warn',
+```
+
+Prettier violations are shown as ESLint warnings.
+
+### Base Configurations
+
+The project extends these ESLint configurations:
+
+- **@eslint/js recommended** - JavaScript best practices
+- **typescript-eslint recommended** - TypeScript-specific rules
+- **react-hooks/recommended-latest** - React Hooks rules
+- **react-refresh/vite** - Vite Fast Refresh compatibility
+
+## TypeScript Guidelines
+
+### Type Safety
+
+Always use explicit types when TypeScript can't infer them:
+
+```typescript
+// Good
+interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+function getUser(id: string): User {
+  // ...
+}
+
+// Bad
+function getUser(id) {
+  // TypeScript error: Parameter 'id' implicitly has an 'any' type
+}
+```
+
+### Avoid `any`
+
+Use specific types instead of `any`:
+
+```typescript
+// Good
+interface ApiResponse {
+  data: Tab[];
+  error?: string;
+}
+
+// Bad
+const response: any = await api.getTabs();
+```
+
+### Use Type Imports
+
+Import types explicitly with `type`:
+
+```typescript
+// Good
+import type { Tab, DrawingData } from '@/types';
+import { createTab } from '@/utils/tabs';
+
+// Also acceptable for single type import
+import type { Tab } from '@/types';
+```
+
+### Prefer Interfaces for Objects
+
+```typescript
+// Good - for object shapes
+interface TabConfig {
+  id: string;
+  name: string;
+  data: DrawingData;
+}
+
+// Good - for unions and primitives
+type Status = 'active' | 'inactive' | 'archived';
+type ID = string | number;
+```
+
+## React Guidelines
+
+### Component Structure
+
+Use functional components with TypeScript:
+
+```typescript
+import type { FC } from 'react';
+
+interface ButtonProps {
+  label: string;
+  onClick: () => void;
+  variant?: 'primary' | 'secondary';
+}
+
+export const Button: FC<ButtonProps> = ({ 
+  label, 
+  onClick, 
+  variant = 'primary' 
+}) => {
+  return (
+    <button 
+      onClick={onClick}
+      className={`btn btn-${variant}`}
+    >
+      {label}
+    </button>
+  );
+};
+```
+
+### Hooks
+
+Follow the Rules of Hooks:
+
+```typescript
+import { useState, useEffect } from 'react';
+
+export const useLocalStorage = <T,>(key: string, initialValue: T) => {
+  const [value, setValue] = useState<T>(() => {
+    const stored = localStorage.getItem(key);
+    return stored ? JSON.parse(stored) : initialValue;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+
+  return [value, setValue] as const;
+};
+```
+
+### Props Destructuring
+
+Destructure props in the function signature:
+
+```typescript
+// Good
+export const TabHeader: FC<TabHeaderProps> = ({ title, onClose }) => {
+  return (
+    <div>
+      <h2>{title}</h2>
+      <button onClick={onClose}>Close</button>
+    </div>
+  );
+};
+
+// Avoid
+export const TabHeader: FC<TabHeaderProps> = (props) => {
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <button onClick={props.onClose}>Close</button>
+    </div>
+  );
+};
+```
+
+## Zustand Store Guidelines
+
+Structure stores consistently:
+
+```typescript
+import { create } from 'zustand';
+import type { Tab } from '@/types';
+
+interface TabStore {
+  tabs: Tab[];
+  activeTabId: string | null;
+  addTab: (tab: Tab) => void;
+  removeTab: (id: string) => void;
+  setActiveTab: (id: string) => void;
+}
+
+export const useTabStore = create<TabStore>((set) => ({
+  tabs: [],
+  activeTabId: null,
+  
+  addTab: (tab) => set((state) => ({ 
+    tabs: [...state.tabs, tab] 
+  })),
+  
+  removeTab: (id) => set((state) => ({ 
+    tabs: state.tabs.filter((tab) => tab.id !== id) 
+  })),
+  
+  setActiveTab: (id) => set({ activeTabId: id }),
+}));
+```
+
+## Tailwind CSS Guidelines
+
+### Class Organization
+
+Use `clsx` for conditional classes:
+
+```typescript
+import clsx from 'clsx';
+
+const buttonClasses = clsx(
+  'px-4 py-2 rounded-lg font-medium',
+  'transition-colors duration-200',
+  variant === 'primary' && 'bg-blue-500 text-white hover:bg-blue-600',
+  variant === 'secondary' && 'bg-gray-200 text-gray-800 hover:bg-gray-300',
+  disabled && 'opacity-50 cursor-not-allowed'
+);
+```
+
+### Consistent Spacing
+
+Use Tailwind's spacing scale consistently:
+
+```typescript
+// Good - uses Tailwind scale
+<div className="p-4 m-2 gap-3">
+
+// Avoid - arbitrary values without good reason
+<div className="p-[17px] m-[9px]">
+```
+
+## File Naming Conventions
+
+- **Components**: PascalCase - `TabHeader.tsx`, `DrawingCanvas.tsx`
+- **Hooks**: camelCase with `use` prefix - `useTabStore.ts`, `useLocalStorage.ts`
+- **Utils**: camelCase - `compression.ts`, `storage.ts`
+- **Types**: PascalCase - `Tab.ts`, `DrawingData.ts`
+- **Stores**: camelCase - `tabStore.ts`, `appStore.ts`
+
+## Comments and Documentation
+
+### JSDoc for Public APIs
+
+Document public functions and components:
+
+```typescript
+/**
+ * Compresses drawing data using pako gzip compression
+ * @param data - The drawing data to compress
+ * @returns Base64 encoded compressed data
+ */
+export function compressData(data: DrawingData): string {
+  // Implementation
+}
+```
+
+### Inline Comments
+
+Use comments to explain "why", not "what":
+
+```typescript
+// Good - explains reasoning
+// Use gzip compression to reduce localStorage usage by ~70%
+const compressed = compressData(drawingData);
+
+// Bad - states the obvious
+// Compress the data
+const compressed = compressData(drawingData);
+```
+
+### TODO Comments
+
+Mark future work clearly:
+
+```typescript
+// TODO: Implement image export functionality
+// FIXME: Handle edge case when tab ID is undefined
+// NOTE: This workaround is needed due to Excalidraw API limitation
+```
+
+## Git Commit Messages
+
+Follow conventional commit format:
+
+```
+<type>: <short description>
+
+<optional body>
+
+<optional footer>
+```
+
+### Types
+
+- `feat:` - New feature
+- `fix:` - Bug fix
+- `docs:` - Documentation changes
+- `style:` - Code style changes (formatting, semicolons, etc.)
+- `refactor:` - Code refactoring
+- `test:` - Adding or updating tests
+- `chore:` - Maintenance tasks
+
+### Examples
+
+```bash
+# Good
+git commit -m "feat: add tab reordering functionality"
+git commit -m "fix: resolve tab deletion causing app crash"
+git commit -m "docs: update contributing guidelines"
+
+# Bad
+git commit -m "changes"
+git commit -m "fixed stuff"
+git commit -m "WIP"
+```
+
+## Testing Best Practices
+
+(Note: Testing framework to be added in the future)
+
+When tests are added:
+
+- Write tests for new features
+- Update tests for modified code
+- Ensure all tests pass before committing
+- Aim for meaningful test coverage
+
+## Performance Considerations
+
+### React Performance
+
+```typescript
+// Use useMemo for expensive calculations
+const sortedTabs = useMemo(
+  () => tabs.sort((a, b) => a.name.localeCompare(b.name)),
+  [tabs]
+);
+
+// Use useCallback for event handlers passed to children
+const handleTabClose = useCallback((id: string) => {
+  removeTab(id);
+}, [removeTab]);
+```
+
+### Avoid Unnecessary Re-renders
+
+```typescript
+// Good - memoized component
+export const TabItem = memo<TabItemProps>(({ tab, onClose }) => {
+  return (
+    <div>{tab.name}</div>
+  );
+});
+```
+
+## Accessibility
+
+Ensure components are accessible:
+
+```typescript
+<button
+  onClick={handleClick}
+  aria-label="Close tab"
+  type="button"
+>
+  <CloseIcon aria-hidden="true" />
+</button>
+```
+
+## Summary
+
+- **Always run** `npm run prettier` and `npm run lint` before committing
+- **Use TypeScript** - Avoid `any`, use proper types
+- **Follow React best practices** - Hooks rules, memoization when needed
+- **Keep code consistent** - Use the established patterns
+- **Write clear commits** - Follow conventional commit format
+- **Document when necessary** - Explain complex logic
+
+When in doubt, look at existing code in the repository for examples, or ask questions in your pull request!

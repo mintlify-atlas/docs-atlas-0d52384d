@@ -1,0 +1,253 @@
+---
+title: Welcome to Excalidraw Multi-Tabs
+description: Self-hostable Excalidraw with multi-tab support for managing multiple drawings simultaneously
+mode: custom
+---
+
+<div className="relative overflow-hidden bg-gradient-to-br from-[#6965db] via-[#5551b8] to-[#4b48a8] dark:from-[#4b48a8] dark:via-[#3d3a8a] dark:to-[#2f2c6e]">
+  <div className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto relative z-10">
+    <div className="grid lg:grid-cols-12 gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+          Welcome to Excalidraw Multi-Tabs
+        </h1>
+        <p className="text-lg sm:text-xl text-white/90 max-w-2xl mb-8">
+          A powerful, self-hostable version of Excalidraw with multi-tab support. Work on multiple drawings simultaneously, manage your creative workflow efficiently, and keep everything stored locally.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/getting-started/quickstart" 
+            className="inline-flex items-center justify-center px-6 py-3 bg-white text-[#6965db] font-semibold rounded-lg hover:bg-white/90 transition-colors no-underline"
+          >
+            Get Started
+          </a>
+          <a 
+            href="/features" 
+            className="inline-flex items-center justify-center px-6 py-3 border-2 border-white/30 bg-white/10 text-white font-semibold rounded-lg hover:bg-white/20 transition-colors no-underline"
+          >
+            Explore Features
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-white/10 backdrop-blur-sm rounded-2xl"></div>
+          <div className="relative p-8 space-y-4">
+            <div className="h-12 bg-white/20 rounded-lg animate-pulse"></div>
+            <div className="h-32 bg-white/15 rounded-lg animate-pulse delay-75"></div>
+            <div className="h-24 bg-white/10 rounded-lg animate-pulse delay-150"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Quick Start
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Get Excalidraw Multi-Tabs running in minutes with Docker
+  </p>
+
+  <Steps>
+    <Step title="Pull the Docker image">
+      Pull the latest Excalidraw Multi-Tabs image from GitHub Container Registry:
+      
+      ```bash
+      docker pull ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+      ```
+    </Step>
+    
+    <Step title="Run the container">
+      Start the container and map it to port 3000:
+      
+      ```bash
+      docker run -p 3000:80 ghcr.io/montejojorge/excalidraw-multi-tabs
+      ```
+      
+      <Note>
+        The application runs on port 80 inside the container and is mapped to port 3000 on your host machine.
+      </Note>
+    </Step>
+    
+    <Step title="Open in your browser">
+      Navigate to `http://localhost:3000` in your web browser to start using Excalidraw Multi-Tabs.
+      
+      Your drawings are automatically saved to your browser's local storage, so you can close and reopen the application without losing your work.
+    </Step>
+    
+    <Step title="Create your first tab">
+      Click the **+** button in the tab bar to create additional drawing boards. Switch between tabs to work on multiple drawings simultaneously.
+      
+      <Tip>
+        You can rename tabs by clicking on the tab title, making it easy to organize multiple projects.
+      </Tip>
+    </Step>
+  </Steps>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Explore by Topic
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Jump into the guides that matter most to you
+  </p>
+
+  <CardGroup cols={3}>
+    <Card title="Managing Tabs" icon="layer-group" href="/user-guide/managing-tabs">
+      Learn how to create, organize, and navigate between multiple drawing boards
+    </Card>
+    <Card title="Docker Deployment" icon="docker" href="/deployment/docker">
+      Deploy Excalidraw Multi-Tabs with Docker for production use
+    </Card>
+    <Card title="Local Development" icon="code" href="/getting-started/local-development">
+      Set up a local development environment to contribute or customize
+    </Card>
+    <Card title="Import Drawings" icon="file-import" href="/user-guide/importing-drawings">
+      Import existing Excalidraw drawings from shared URLs
+    </Card>
+    <Card title="Architecture" icon="sitemap" href="/technical/architecture">
+      Understand the technical architecture and component structure
+    </Card>
+    <Card title="Contributing" icon="code-pull-request" href="/contributing/overview">
+      Learn how to contribute to the project
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Key Features
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Everything you need for a powerful drawing workflow
+  </p>
+
+  <div className="grid md:grid-cols-2 gap-6">
+    <div className="group p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#6965db] dark:hover:border-[#6965db] transition-colors">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#6965db]/10 dark:bg-[#6965db]/20 flex items-center justify-center">
+          <span className="text-[#6965db] text-xl">📑</span>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Multi-Tab Interface
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Work on multiple drawings simultaneously with an intuitive tab-based interface. Create, rename, and switch between tabs effortlessly.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="group p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#6965db] dark:hover:border-[#6965db] transition-colors">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#6965db]/10 dark:bg-[#6965db]/20 flex items-center justify-center">
+          <span className="text-[#6965db] text-xl">🎨</span>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Full Excalidraw Power
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Access all Excalidraw features including shapes, arrows, text, hand-drawn style, and collaborative whiteboarding tools.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="group p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#6965db] dark:hover:border-[#6965db] transition-colors">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#6965db]/10 dark:bg-[#6965db]/20 flex items-center justify-center">
+          <span className="text-[#6965db] text-xl">💾</span>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Local Storage
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            All your drawings are automatically saved to your browser's local storage. Your data stays on your device with no external servers.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="group p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#6965db] dark:hover:border-[#6965db] transition-colors">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#6965db]/10 dark:bg-[#6965db]/20 flex items-center justify-center">
+          <span className="text-[#6965db] text-xl">📥</span>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Import from Excalidraw
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Seamlessly import existing Excalidraw drawings using shared URLs. Migrate your work without losing any data.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="group p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#6965db] dark:hover:border-[#6965db] transition-colors">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#6965db]/10 dark:bg-[#6965db]/20 flex items-center justify-center">
+          <span className="text-[#6965db] text-xl">🐳</span>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Docker Ready
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Deploy with a single Docker command. Built on Node.js and served with Nginx for optimal performance.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="group p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#6965db] dark:hover:border-[#6965db] transition-colors">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#6965db]/10 dark:bg-[#6965db]/20 flex items-center justify-center">
+          <span className="text-[#6965db] text-xl">🔒</span>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Self-Hostable
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Host your own instance for complete control over your data and infrastructure. Perfect for teams and enterprises.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gradient-to-br from-[#6965db]/5 to-[#4b48a8]/5 dark:from-[#6965db]/10 dark:to-[#4b48a8]/10 p-8 sm:p-12">
+    <div className="relative z-10">
+      <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+        Ready to get started?
+      </h2>
+      <p className="text-base text-gray-600 dark:text-gray-400 mb-6 max-w-2xl">
+        Follow our quickstart guide to get Excalidraw Multi-Tabs running in minutes, or explore the deployment options for production use.
+      </p>
+      <div className="flex flex-wrap gap-4">
+        <a 
+          href="/getting-started/quickstart" 
+          className="inline-flex items-center justify-center px-6 py-3 bg-[#6965db] text-white font-semibold rounded-lg hover:bg-[#5551b8] transition-colors no-underline"
+        >
+          View Quickstart
+        </a>
+        <a 
+          href="/deployment/docker" 
+          className="inline-flex items-center justify-center px-6 py-3 border border-gray-300 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] text-gray-900 dark:text-white font-semibold rounded-lg hover:bg-gray-50 dark:hover:bg-[#242838] transition-colors no-underline"
+        >
+          Deployment Guide
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

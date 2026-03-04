@@ -1,0 +1,627 @@
+---
+title: Storage System
+description: Local storage implementation, data persistence, and import/export mechanisms
+---
+
+## Overview
+
+Excalidraw Multi-Tabs uses browser localStorage for all data persistence. There is no backend server - all drawings and application state live in the browser's localStorage.
+
+## Storage Architecture
+
+```mermaid
+graph LR
+    subgraph "Application Layer"
+        Store[Zustand Store]
+    end
+    
+    subgraph "Storage Layer"
+        StorageUtils[storage-utils.ts]
+    end
+    
+    subgraph "Browser"
+        LocalStorage[(localStorage)]
+    end
+    
+    Store -->|saveAppData| StorageUtils
+    StorageUtils -->|JSON.stringify| LocalStorage
+    LocalStorage -->|JSON.parse| StorageUtils
+    StorageUtils -->|getAppData| Store
+    
+    style LocalStorage fill:#f0f0f0
+    style StorageUtils fill:#e1f5ff
+```
+
+## Storage Utilities
+
+### Implementation
+
+**storage-utils.ts** (src/utils/storage-utils.ts:1-13)
+
+```typescript
+import type { AppData } from '../types';
+
+const STORAGE_KEY = 'excalidraw-tabs-data';
+
+export const saveAppData = (data: AppData) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+};
+
+export const getAppData = (): AppData | null => {
+  const data = localStorage.getItem(STORAGE_KEY);
+  return data ? JSON.parse(data) : null;
+};
+```
+
+**Characteristics:**
+- Single storage key for entire application state
+- Synchronous operations
+- No error handling
+- No data validation
+- No versioning
+
+### Storage Key
+
+**Key name:** `excalidraw-tabs-data`
+
+**Scope:** Per origin (protocol + domain + port)
+
+Examples:
+- `http://localhost:3000` → Separate storage
+- `https://example.com` → Separate storage
+- `https://example.com:8080` → Separate storage
+
+## Data Structure
+
+### Stored Format
+
+```json
+{
+  "tabs": [
+    {
+      "id": 0,
+      "title": "My Drawing",
+      "elements": [
+        {
+          "type": "rectangle",
+          "id": "element-id-123",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 150,
+          "strokeColor": "#000000",
+          "backgroundColor": "transparent",
+          "fillStyle": "hachure",
+          "strokeWidth": 1,
+          "roughness": 1,
+          "opacity": 100,
+          "angle": 0,
+          "seed": 123456,
+          "version": 1,
+          "versionNonce": 789,
+          "isDeleted": false
+        }
+      ],
+      "appState": {
+        "viewBackgroundColor": "#ffffff",
+        "theme": "light",
+        "zoom": { "value": 1 },
+        "scrollX": 0,
+        "scrollY": 0
+      }
+    },
+    {
+      "id": 1,
+      "title": "Tab 2",
+      "elements": [],
+      "appState": {}
+    }
+  ],
+  "currentTabId": 0
+}
+```
+
+### Type Definition
+
+**types/index.ts** (src/types/index.ts:1-15)
+
+```typescript
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+import type { AppState } from '@excalidraw/excalidraw/types';
+
+export interface ITab {
+  id: number;
+  title: string;
+  elements: readonly ExcalidrawElement[];
+  appState: Partial<AppState>;
+}
+
+export interface AppData {
+  tabs: ITab[];
+  currentTabId: number;
+}
+```
+
+## Storage Operations
+
+### Write Operations
+
+**Triggered on every state change:**
+
+1. **Tab creation**
+   ```tsx
+   createTab: () => {
+     set((state) => {
+       const newAppData = { /* ... */ };
+       saveAppData(newAppData);  // Write to localStorage
+       return newAppData;
+     });
+   }
+   ```
+
+2. **Tab updates** (drawing changes, title edits)
+   ```tsx
+   updateTab: (id, updatedTab) => {
+     set((state) => {
+       const newAppData = { /* ... */ };
+       saveAppData(newAppData);  // Write to localStorage
+       return newAppData;
+     });
+   }
+   ```
+
+3. **Tab deletion**
+   ```tsx
+   deleteTab: (tabId) => {
+     set((state) => {
+       const newAppData = { /* ... */ };
+       saveAppData(newAppData);  // Write to localStorage
+       return newAppData;
+     });
+   }
+   ```
+
+4. **Tab switching**
+   ```tsx
+   setCurrentTabId: (id) => {
+     set((state) => {
+       const newAppData = { /* ... */ };
+       saveAppData(newAppData);  // Write to localStorage
+       return newAppData;
+     });
+   }
+   ```
+
+**Frequency:** On every change (no debouncing)
+
+### Read Operations
+
+**Only occurs once during initialization:**
+
+**appStore.ts** (src/store/appStore.ts:25-28)
+
+```tsx
+export const useAppStore = create<AppStoreState>()((set) => {
+  const storedData = getAppData();  // Single read on init
+  const data = storedData || defaultAppData;
+  
+  return {
+    tabs: data.tabs,
+    currentTabId: data.currentTabId,
+    // ...
+  };
+});
+```
+
+**No subsequent reads** - all state lives in Zustand store after initialization.
+
+## Storage Limits
+
+### localStorage Quota
+
+**Typical browser limits:**
+- **Chrome/Edge:** ~10 MB
+- **Firefox:** ~10 MB
+- **Safari:** ~5 MB
+
+**Actual limit** depends on:
+- Browser
+- User settings
+- Available disk space
+
+### Size Considerations
+
+**Per-tab storage:**
+```
+Base overhead:          ~100 bytes (id, title, appState)
+Simple element:         ~300-500 bytes
+Complex element:        ~1-2 KB (with text, images)
+```
+
+**Realistic capacities:**
+```
+10 MB limit:
+- ~20-30 complex drawings
+- ~100-200 simple sketches
+- Depends heavily on drawing complexity
+```
+
+**Image data is NOT stored** (see Limitations)
+
+### Quota Exceeded
+
+**Current behavior:** App will crash on `localStorage.setItem()`
+
+**Error thrown:**
+```
+DOMException: QuotaExceededError
+```
+
+**No handling implemented** - potential improvements:
+
+```typescript
+export const saveAppData = (data: AppData) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+      // Handle quota exceeded
+      alert('Storage quota exceeded! Consider deleting old tabs.');
+    }
+    throw error;
+  }
+};
+```
+
+## Import System
+
+### Excalidraw Import Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant ImportButton
+    participant ImportUtils
+    participant ExcalidrawAPI
+    participant EncodeUtils
+    participant EncryptionUtils
+    participant Store
+    
+    User->>ImportButton: Paste share URL
+    ImportButton->>ImportUtils: getExcalidrawBoard(url)
+    ImportUtils->>ImportUtils: Parse URL fragments
+    ImportUtils->>ExcalidrawAPI: GET /api/v2/{fileKey}
+    ExcalidrawAPI-->>ImportUtils: Encrypted ArrayBuffer
+    ImportUtils->>EncodeUtils: decompressData(buffer, key)
+    EncodeUtils->>EncryptionUtils: decryptData(iv, buffer, key)
+    EncryptionUtils-->>EncodeUtils: Decrypted buffer
+    EncodeUtils->>EncodeUtils: inflate (pako)
+    EncodeUtils-->>ImportUtils: Decompressed JSON
+    ImportUtils-->>ImportButton: Board data
+    ImportButton->>Store: createTab()
+    ImportButton->>Store: updateTab(id, boardData)
+    ImportButton->>Store: setCurrentTabId(id)
+    Store->>Store: saveAppData()
+```
+
+### URL Parsing
+
+**Excalidraw share URL format:**
+```
+https://excalidraw.com/#json=<fileKey>,<privateKey>
+```
+
+**import.ts** (src/utils/import.ts:5-9)
+
+```typescript
+export const getExcalidrawBoard = async (url: string) => {
+  const frag = url.split('#')[1];                    // Get fragment
+  const jsonParam = new URLSearchParams(frag).get('json') || '';
+  const [fileKey, privateKey] = jsonParam.split(','); // Split keys
+  
+  // ...
+};
+```
+
+**Example:**
+```
+URL:  https://excalidraw.com/#json=abc123xyz,def456uvw
+fileKey:     abc123xyz
+privateKey:  def456uvw
+```
+
+### Data Fetching
+
+**import.ts** (src/utils/import.ts:11-15)
+
+```typescript
+const response = (
+  await axios.get(`https://json.excalidraw.com/api/v2/${fileKey}`, {
+    responseType: 'arraybuffer',
+  })
+).data;
+
+if (!(response instanceof ArrayBuffer)) {
+  throw new Error('Unexpected data');
+}
+```
+
+**Fetches from:** `https://json.excalidraw.com/api/v2/{fileKey}`
+
+**Response format:** Encrypted and compressed binary data
+
+### Decryption Process
+
+**encode.ts** (src/utils/encode.ts:39-67)
+
+```typescript
+export const decompressData = async <T extends Record<string, unknown>>(
+  bufferView: Uint8Array,
+  options: { decryptionKey: string },
+) => {
+  // Step 1: Split concatenated buffers
+  const [encodingMetadataBuffer, iv, buffer] = splitBuffers(bufferView);
+  
+  // Step 2: Parse encoding metadata
+  const encodingMetadata: FileEncodingInfo = JSON.parse(
+    new TextDecoder().decode(encodingMetadataBuffer),
+  );
+  
+  // Step 3: Decrypt using AES-GCM
+  let decryptedBuffer = new Uint8Array(
+    await decryptData(iv, buffer, options.decryptionKey),
+  );
+
+  // Step 4: Decompress if needed
+  if (encodingMetadata.compression) {
+    decryptedBuffer = inflate(decryptedBuffer);  // pako
+  }
+
+  // Step 5: Extract metadata and contents
+  const [contentsMetadataBuffer, contentsBuffer] = splitBuffers(decryptedBuffer);
+  const metadata = JSON.parse(new TextDecoder().decode(contentsMetadataBuffer)) as T;
+
+  return { metadata, data: contentsBuffer };
+};
+```
+
+**Encryption algorithm:** AES-GCM (128-bit)
+
+**encryption.ts** (src/utils/encryption.ts:27-41)
+
+```typescript
+export const decryptData = async (
+  iv: Uint8Array,
+  encrypted: Uint8Array | ArrayBuffer,
+  privateKey: string,
+): Promise<ArrayBuffer> => {
+  const key = await getCryptoKey(privateKey, 'decrypt');
+  return crypto.subtle.decrypt(
+    {
+      name: 'AES-GCM',
+      iv: iv as BufferSource,
+    },
+    key,
+    encrypted as BufferSource,
+  );
+};
+```
+
+**Uses Web Crypto API** - requires HTTPS or localhost
+
+### Buffer Splitting
+
+**encode.ts** (src/utils/encode.ts:11-37)
+
+```typescript
+export const splitBuffers = (concatenatedBuffer: Uint8Array): Uint8Array[] => {
+  const buffers: Uint8Array[] = [];
+  const VERSION_DATAVIEW_BYTES = 4;
+  const NEXT_CHUNK_SIZE_DATAVIEW_BYTES = 4;
+
+  const view = new DataView(
+    concatenatedBuffer.buffer,
+    concatenatedBuffer.byteOffset,
+    concatenatedBuffer.byteLength,
+  );
+
+  let cursor = VERSION_DATAVIEW_BYTES;  // Skip version
+
+  while (cursor < concatenatedBuffer.byteLength) {
+    const chunkSize = view.getUint32(cursor);  // Read chunk size
+    cursor += NEXT_CHUNK_SIZE_DATAVIEW_BYTES;
+
+    if (cursor + chunkSize > concatenatedBuffer.byteLength) {
+      break;  // Incomplete chunk
+    }
+
+    buffers.push(concatenatedBuffer.slice(cursor, cursor + chunkSize));
+    cursor += chunkSize;
+  }
+
+  return buffers;
+};
+```
+
+**Buffer format:**
+```
+[4 bytes: version]
+[4 bytes: chunk1 size][chunk1 data]
+[4 bytes: chunk2 size][chunk2 data]
+[4 bytes: chunk3 size][chunk3 data]
+```
+
+### Import Integration
+
+**ImportButton/index.tsx** (src/components/ImportButton/index.tsx:46-76)
+
+```typescript
+const onSubmit: SubmitHandler<InputForm> = async ({ excalidrawUrl }) => {
+  try {
+    // Fetch and decrypt board
+    const excalidrawBoard = await getExcalidrawBoard(excalidrawUrl);
+
+    // Create new tab
+    const newTabId = createTab();
+
+    // Prepare tab data
+    const newTabData: ITab = {
+      id: newTabId,
+      title: 'Imported board',
+      elements: excalidrawBoard.elements,
+      appState: {
+        viewBackgroundColor: excalidrawBoard.appState.viewBackgroundColor,
+      },
+    };
+
+    // Update and switch
+    updateTab(newTabId, newTabData);
+    setCurrentTabId(newTabId);
+    setIsModalOpen(false);
+    reset();
+  } catch (error) {
+    let errorMsg = 'Failed to load Excalidraw board. Unknown error';
+    if (error instanceof Error && error.message) {
+      errorMsg = error.message;
+    }
+
+    setError('excalidrawUrl', {
+      type: 'manual',
+      message: errorMsg,
+    });
+  }
+};
+```
+
+**Only imports:**
+- `elements` array (drawing shapes)
+- `viewBackgroundColor` from appState
+
+**Does NOT import:**
+- Images (see Limitations)
+- Full appState
+- Collaborator data
+- File metadata
+
+## Export System
+
+**Currently not implemented**
+
+Potential implementation:
+
+```typescript
+export const exportTab = (tab: ITab) => {
+  const dataStr = JSON.stringify({
+    elements: tab.elements,
+    appState: tab.appState,
+  });
+  
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${tab.title}.excalidraw`;
+  a.click();
+  
+  URL.revokeObjectURL(url);
+};
+```
+
+## Data Migration
+
+**No versioning or migration system exists**
+
+Future-proofing strategy:
+
+```typescript
+interface VersionedAppData extends AppData {
+  version: number;
+}
+
+const CURRENT_VERSION = 1;
+
+export const getAppData = (): AppData | null => {
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (!data) return null;
+  
+  const parsed = JSON.parse(data) as VersionedAppData;
+  
+  // Migrate if needed
+  if (!parsed.version || parsed.version < CURRENT_VERSION) {
+    return migrateData(parsed);
+  }
+  
+  return parsed;
+};
+```
+
+## Storage Best Practices
+
+### What's Stored
+
+✅ **Store in localStorage:**
+- Drawing elements
+- Tab metadata (id, title)
+- Essential view state (zoom, scroll, background)
+
+❌ **Don't store:**
+- Images (embedded data URLs)
+- Full AppState (too large, non-serializable)
+- Temporary UI state
+- Derived data
+
+### Performance Considerations
+
+**Current approach:**
+- Synchronous writes on every change
+- Full state serialization each time
+- No debouncing
+
+**Potential optimizations:**
+
+```typescript
+import { debounce } from 'lodash';
+
+const debouncedSave = debounce(saveAppData, 500);
+
+updateTab: (id, updatedTab) => {
+  set((state) => {
+    const newAppData = { /* ... */ };
+    debouncedSave(newAppData);  // Debounced write
+    return newAppData;
+  });
+}
+```
+
+### Data Integrity
+
+**No validation** on read - assumes well-formed data
+
+**Potential validation:**
+
+```typescript
+import { z } from 'zod';
+
+const AppDataSchema = z.object({
+  tabs: z.array(z.object({
+    id: z.number(),
+    title: z.string(),
+    elements: z.array(z.any()),
+    appState: z.record(z.any()),
+  })),
+  currentTabId: z.number(),
+});
+
+export const getAppData = (): AppData | null => {
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (!data) return null;
+  
+  try {
+    const parsed = JSON.parse(data);
+    return AppDataSchema.parse(parsed);
+  } catch {
+    return null;  // Invalid data, use defaults
+  }
+};
+```

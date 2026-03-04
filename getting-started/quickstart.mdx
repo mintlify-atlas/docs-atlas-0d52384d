@@ -1,0 +1,75 @@
+---
+title: 'Quick Start'
+description: 'Get Excalidraw Multi-Tabs up and running in minutes'
+---
+
+Get started with Excalidraw Multi-Tabs in just a few minutes using Docker.
+
+## Prerequisites
+
+- Docker installed on your system
+- Port 3000 available (or choose a different port)
+
+## Run with Docker
+
+The fastest way to get Excalidraw Multi-Tabs running is with Docker:
+
+<Steps>
+  <Step title="Pull and run the Docker image">
+    Run the following command to start Excalidraw Multi-Tabs:
+
+    ```bash
+    docker run -p 3000:80 ghcr.io/montejojorge/excalidraw-multi-tabs
+    ```
+
+    <Note>
+      The application runs on port 80 inside the container and is mapped to port 3000 on your host machine.
+    </Note>
+  </Step>
+
+  <Step title="Access the application">
+    Open your browser and navigate to:
+
+    ```
+    http://localhost:3000
+    ```
+
+    You should see the Excalidraw Multi-Tabs interface ready to use.
+  </Step>
+
+  <Step title="Start drawing">
+    - Click the **New Tab** button to create a new drawing
+    - Use the toolbar to draw shapes, add text, and more
+    - Your drawings are automatically saved to browser local storage
+    - Switch between tabs to work on multiple drawings simultaneously
+  </Step>
+</Steps>
+
+## Using a Different Port
+
+If port 3000 is already in use, you can map to a different port:
+
+```bash
+docker run -p 8080:80 ghcr.io/montejojorge/excalidraw-multi-tabs
+```
+
+Then access at `http://localhost:8080`
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Docker Deployment" icon="docker" href="/getting-started/docker-deployment">
+    Learn about production deployment with Docker
+  </Card>
+  <Card title="Local Development" icon="code" href="/getting-started/local-development">
+    Set up a local development environment
+  </Card>
+</CardGroup>
+
+## Current Limitations
+
+<Warning>
+  Keep these limitations in mind when using Excalidraw Multi-Tabs:
+  - **Link Sharing**: Not possible to share a direct link to a drawing
+  - **Image Import**: Imported images cannot be saved
+</Warning>

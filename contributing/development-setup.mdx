@@ -1,0 +1,332 @@
+---
+title: Development Setup
+description: Set up your local development environment for Excalidraw Multi-Tabs
+---
+
+# Development Setup
+
+This guide will help you set up your local development environment to start contributing to Excalidraw Multi-Tabs.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+### Required Tools
+
+- **Node.js** (v18 or higher recommended)
+- **npm** (comes with Node.js)
+- **Git** (for version control)
+
+Verify your installations:
+
+```bash
+node --version  # Should be v18 or higher
+npm --version   # Should be v8 or higher
+git --version
+```
+
+### Recommended Tools
+
+- **VS Code** or your preferred code editor
+- **Docker** (optional, for testing Docker builds)
+
+## Initial Setup
+
+### 1. Fork the Repository
+
+Visit the [Excalidraw Multi-Tabs repository](https://github.com/MontejoJorge/excalidraw-multi-tabs) and click the "Fork" button in the top right.
+
+### 2. Clone Your Fork
+
+Clone your forked repository to your local machine:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/excalidraw-multi-tabs.git
+cd excalidraw-multi-tabs
+```
+
+### 3. Add Upstream Remote
+
+Add the original repository as an upstream remote to keep your fork in sync:
+
+```bash
+git remote add upstream https://github.com/MontejoJorge/excalidraw-multi-tabs.git
+git remote -v  # Verify remotes
+```
+
+### 4. Install Dependencies
+
+Install all project dependencies:
+
+```bash
+npm install
+```
+
+This will install:
+- **React 19** - UI framework
+- **Vite** - Build tool and dev server
+- **TypeScript** - Type safety
+- **Zustand** - State management
+- **Tailwind CSS** - Styling
+- **Excalidraw** - Core drawing library
+- Development tools (ESLint, Prettier, etc.)
+
+## Running the Development Server
+
+Start the development server with hot reload:
+
+```bash
+npm run dev
+```
+
+The application will be available at `http://localhost:5173` (or another port if 5173 is in use).
+
+### Development Server Features
+
+- **Hot Module Replacement (HMR)** - Changes reflect instantly without full page reload
+- **Fast Refresh** - Preserves React component state during edits
+- **TypeScript checking** - Type errors shown in the browser
+- **Vite's lightning-fast builds** - Instant feedback on changes
+
+## Development Commands
+
+### Building the Project
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+This command:
+1. Runs TypeScript compilation (`tsc -b`)
+2. Builds the optimized production bundle with Vite
+3. Outputs to the `dist/` directory
+
+### Preview Production Build
+
+Test the production build locally:
+
+```bash
+npm run preview
+```
+
+This serves the built files from `dist/` directory.
+
+### Type Checking
+
+Run TypeScript type checking without emitting files:
+
+```bash
+npm run typecheck
+```
+
+This is useful for:
+- Catching type errors before building
+- Verifying types without creating output files
+- Running in CI/CD pipelines
+
+### Linting
+
+Check for code quality issues:
+
+```bash
+npm run lint
+```
+
+This runs ESLint with zero warning tolerance (`--max-warnings 0`).
+
+Automatically fix linting issues:
+
+```bash
+npm run lint:fix
+```
+
+### Code Formatting
+
+Format all files with Prettier:
+
+```bash
+npm run prettier
+```
+
+This formats:
+- JavaScript/TypeScript files
+- JSON files
+- Markdown files
+- CSS files
+- And more
+
+## Project Structure
+
+```
+excalidraw-multi-tabs/
+├── src/
+│   ├── components/     # React components
+│   ├── hooks/          # Custom React hooks
+│   ├── stores/         # Zustand state stores
+│   ├── types/          # TypeScript type definitions
+│   ├── utils/          # Utility functions
+│   ├── App.tsx         # Main application component
+│   └── main.tsx        # Application entry point
+├── public/             # Static assets
+├── dist/               # Production build output (generated)
+├── node_modules/       # Dependencies (generated)
+├── .prettierrc.json    # Prettier configuration
+├── eslint.config.js    # ESLint configuration
+├── tsconfig.json       # TypeScript configuration
+├── tsconfig.app.json   # TypeScript config for app
+├── tsconfig.node.json  # TypeScript config for Node
+├── vite.config.ts      # Vite configuration
+├── tailwind.config.js  # Tailwind CSS configuration
+├── package.json        # Dependencies and scripts
+└── README.md           # Project documentation
+```
+
+## Technology Stack
+
+### Core Technologies
+
+- **React 19** (`^19.1.1`) - Latest React with improved performance and concurrent features
+- **Vite** (`^7.1.7`) - Next-generation frontend tooling with instant HMR
+- **TypeScript** (`~5.8.3`) - Static type checking for JavaScript
+
+### State Management
+
+- **Zustand** (`^5.0.8`) - Lightweight state management library
+
+### Styling
+
+- **Tailwind CSS** (`^4.1.13`) - Utility-first CSS framework
+- **@tailwindcss/vite** (`^4.1.13`) - Vite integration for Tailwind
+- **clsx** (`^2.1.1`) - Utility for constructing className strings
+
+### Drawing
+
+- **@excalidraw/excalidraw** (`0.18.0`) - Core Excalidraw library
+
+### Forms & Validation
+
+- **react-hook-form** (`^7.63.0`) - Performant form handling
+- **zod** (`^4.1.11`) - TypeScript-first schema validation
+- **@hookform/resolvers** (`^5.2.2`) - Validation resolvers for React Hook Form
+
+### Utilities
+
+- **axios** (`^1.12.2`) - HTTP client
+- **pako** (`^2.1.0`) - Compression library
+- **react-icons** (`^5.5.0`) - Icon library
+
+### Development Tools
+
+- **ESLint** (`^9.36.0`) - Linting
+- **Prettier** (`^3.6.2`) - Code formatting
+- **typescript-eslint** (`^8.44.0`) - TypeScript ESLint integration
+
+## Editor Setup
+
+### VS Code (Recommended)
+
+Install these extensions for the best experience:
+
+1. **ESLint** - Real-time linting
+2. **Prettier - Code formatter** - Auto-formatting on save
+3. **TypeScript and JavaScript Language Features** - Built-in, but ensure it's enabled
+4. **Tailwind CSS IntelliSense** - Autocomplete for Tailwind classes
+
+Recommended VS Code settings (`.vscode/settings.json`):
+
+```json
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": true
+  },
+  "typescript.tsdk": "node_modules/typescript/lib"
+}
+```
+
+## Keeping Your Fork Updated
+
+Regularly sync your fork with the upstream repository:
+
+```bash
+# Fetch upstream changes
+git fetch upstream
+
+# Merge upstream changes into your main branch
+git checkout main
+git merge upstream/main
+
+# Push updates to your fork
+git push origin main
+```
+
+## Troubleshooting
+
+### Port Already in Use
+
+If port 5173 is already in use:
+
+```bash
+# Vite will automatically try the next available port
+# Or specify a custom port:
+vite --port 3000
+```
+
+### Dependencies Issues
+
+If you encounter dependency issues:
+
+```bash
+# Clear node_modules and reinstall
+rm -rf node_modules package-lock.json
+npm install
+```
+
+### Type Errors
+
+If TypeScript shows unexpected errors:
+
+```bash
+# Restart the TypeScript server in VS Code
+# Command Palette (Cmd/Ctrl + Shift + P) -> "TypeScript: Restart TS Server"
+
+# Or clean build
+npm run build -- --clean
+```
+
+### Build Fails
+
+If the build fails:
+
+1. Ensure all dependencies are installed: `npm install`
+2. Run type checking: `npm run typecheck`
+3. Fix any type errors
+4. Try building again: `npm run build`
+
+## Docker Development
+
+To test the Docker build locally:
+
+```bash
+# Build the Docker image
+docker build -t excalidraw-multi-tabs .
+
+# Run the container
+docker run -p 3000:80 excalidraw-multi-tabs
+
+# Access at http://localhost:3000
+```
+
+## Next Steps
+
+Now that your environment is set up:
+
+1. Read the [Code Style](/contributing/code-style) guide
+2. Check out the [Contributing Overview](/contributing/overview)
+3. Look for issues labeled `good first issue` to get started
+4. Join discussions and ask questions
+
+Happy coding!

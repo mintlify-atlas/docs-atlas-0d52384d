@@ -1,0 +1,552 @@
+---
+title: State Management
+description: Deep dive into Zustand store implementation and state management patterns
+---
+
+## Overview
+
+Excalidraw Multi-Tabs uses [Zustand](https://github.com/pmndrs/zustand) for state management. The store provides a centralized, immutable state with built-in persistence to localStorage.
+
+## Store Architecture
+
+### Store Structure
+
+**appStore.ts** (src/store/appStore.ts:1-104)
+
+```tsx
+import { create } from 'zustand';
+import type { AppData, ITab } from '../types';
+import { getAppData, saveAppData } from '../utils/storage-utils';
+
+interface AppStoreState extends AppData {
+  setCurrentTabId: (id: number) => void;
+  createTab: () => number;
+  updateTab: (id: number, updatedTab: Partial<ITab>) => void;
+  deleteTab: (tabId: number) => void;
+}
+```
+
+The store extends `AppData` (state) and adds action methods, following Zustand's recommended pattern.
+
+### State Shape
+
+```typescript
+interface AppData {
+  tabs: ITab[];           // Array of all tabs
+  currentTabId: number;   // ID of active tab
+}
+
+interface ITab {
+  id: number;                              // Unique tab identifier
+  title: string;                            // User-editable tab name
+  elements: readonly ExcalidrawElement[];  // Drawing elements
+  appState: Partial<AppState>;             // Excalidraw state
+}
+```
+
+## Store Initialization
+
+**appStore.ts** (src/store/appStore.ts:25-31)
+
+```tsx
+const defaultAppData: AppData = {
+  tabs: [
+    {
+      id: 0,
+      title: 'Tab 1',
+      elements: [],
+      appState: {},
+    },
+  ],
+  currentTabId: 0,
+};
+
+export const useAppStore = create<AppStoreState>()((set) => {
+  const storedData = getAppData();
+  const data = storedData || defaultAppData;
+
+  return {
+    tabs: data.tabs,
+    currentTabId: data.currentTabId,
+    // ... actions
+  };
+});
+```
+
+**Initialization flow:**
+1. Attempt to load from localStorage via `getAppData()`
+2. Fall back to `defaultAppData` if no stored data exists
+3. Initialize store with retrieved or default data
+
+## Store Actions
+
+### setCurrentTabId
+
+**appStore.ts** (src/store/appStore.ts:33-42)
+
+Switches the active tab:
+
+```tsx
+setCurrentTabId: (id: number) => {
+  set((state) => {
+    const newAppData: AppData = {
+      tabs: state.tabs,
+      currentTabId: id,
+    };
+    saveAppData(newAppData);
+    return newAppData;
+  });
+}
+```
+
+**Behavior:**
+- Creates new AppData with updated `currentTabId`
+- Persists to localStorage immediately
+- Returns new state (Zustand handles immutability)
+
+**Usage in components:**
+
+```tsx
+const { setCurrentTabId } = useAppStore();
+setCurrentTabId(5); // Switch to tab with ID 5
+```
+
+### createTab
+
+**appStore.ts** (src/store/appStore.ts:44-67)
+
+Creates a new tab and returns its ID:
+
+```tsx
+createTab: () => {
+  let newTabId: number = -1;
+  set((state) => {
+    // Find highest existing ID
+    const maxId =
+      state.tabs.length > 0
+        ? Math.max(...state.tabs.map((tab) => tab.id))
+        : -1;
+    newTabId = maxId + 1;
+
+    // Create new tab with incremented ID
+    const newTab: ITab = {
+      id: newTabId,
+      title: `Tab ${newTabId + 1}`,
+      elements: [],
+      appState: {},
+    };
+    
+    const newAppData: AppData = {
+      tabs: [...state.tabs, newTab],
+      currentTabId: state.currentTabId,
+    };
+    saveAppData(newAppData);
+    return newAppData;
+  });
+  return newTabId;
+}
+```
+
+**ID generation strategy:**
+- Finds maximum existing tab ID
+- Increments by 1
+- Handles deleted tabs correctly (no ID reuse)
+
+**Title generation:**
+- Format: "Tab {id + 1}"
+- Example: ID 5 → "Tab 6"
+
+**Usage pattern:**
+
+```tsx
+const { createTab, setCurrentTabId } = useAppStore();
+
+const handleCreateTabBtnClick = () => {
+  const newTabId = createTab();
+  setCurrentTabId(newTabId); // Switch to new tab
+};
+```
+
+### updateTab
+
+**appStore.ts** (src/store/appStore.ts:69-81)
+
+Updates a tab with partial data:
+
+```tsx
+updateTab: (id: number, updatedTab: Partial<ITab>) => {
+  set((state) => {
+    const newTabs = state.tabs.map((tab) =>
+      tab.id !== id ? tab : { ...tab, ...updatedTab },
+    );
+    const newAppData: AppData = {
+      tabs: newTabs,
+      currentTabId: state.currentTabId,
+    };
+    saveAppData(newAppData);
+    return newAppData;
+  });
+}
+```
+
+**Update strategy:**
+- Uses `map` for immutable update
+- Merges partial data with existing tab via spread operator
+- Only updates matching tab ID
+
+**Common use cases:**
+
+```tsx
+// Update title
+updateTab(tabId, { title: 'New Name' });
+
+// Update drawing elements
+updateTab(tabId, { 
+  elements: newElements,
+  appState: { zoom: { value: 1.5 } }
+});
+
+// Full tab replacement (from import)
+updateTab(tabId, {
+  title: 'Imported board',
+  elements: importedElements,
+  appState: { viewBackgroundColor: '#fff' }
+});
+```
+
+### deleteTab
+
+**appStore.ts** (src/store/appStore.ts:83-101)
+
+Deletes a tab and manages currentTabId:
+
+```tsx
+deleteTab: (tabId: number) => {
+  set((state) => {
+    // Prevent deleting last tab
+    if (state.tabs.length === 1) return state;
+
+    const delTabIndex = state.tabs.findIndex((tab) => tab.id === tabId);
+    const newTabs = [...state.tabs];
+    newTabs.splice(delTabIndex, 1);
+
+    // Calculate new active tab
+    const newCurrentTabId =
+      delTabIndex > 0 ? newTabs[delTabIndex - 1].id : newTabs[0].id;
+
+    const newAppData: AppData = {
+      tabs: newTabs,
+      currentTabId: newCurrentTabId,
+    };
+    saveAppData(newAppData);
+    return newAppData;
+  });
+}
+```
+
+**Smart tab selection logic:**
+- If deleted tab was to the right: select previous tab (left)
+- If deleted tab was first: select new first tab
+- Prevents deleting the last remaining tab
+
+**Example scenarios:**
+
+```
+Before: [Tab 1*, Tab 2, Tab 3]  (* = active)
+Delete Tab 1
+After:  [Tab 2*, Tab 3]          (selects Tab 2)
+
+Before: [Tab 1, Tab 2*, Tab 3]
+Delete Tab 2
+After:  [Tab 1*, Tab 3]          (selects Tab 1)
+
+Before: [Tab 1, Tab 2, Tab 3*]
+Delete Tab 3
+After:  [Tab 1, Tab 2*]          (selects Tab 2)
+```
+
+## State Flow Patterns
+
+### Drawing Update Flow
+
+**App.tsx** (src/App.tsx:14-33)
+
+```tsx
+const handleOnChange = useCallback(
+  (elements: readonly OrderedExcalidrawElement[], state: AppState) => {
+    if (!currentTab) return;
+
+    const updatedTab = {
+      elements: elements,
+      appState: {
+        viewBackgroundColor: state.viewBackgroundColor,
+        theme: state.theme,
+        zoom: state.zoom,
+        scrollX: state.scrollX,
+        scrollY: state.scrollY,
+      },
+    };
+
+    updateTab(currentTabId, updatedTab);
+  },
+  [currentTabId],
+);
+```
+
+**Flow:**
+1. User draws in Excalidraw
+2. Excalidraw fires `onChange` with full state
+3. App extracts essential properties only
+4. Calls `updateTab` with filtered data
+5. Store updates and persists to localStorage
+
+**Why selective state extraction?**
+- Full AppState contains non-serializable data
+- Only essential view properties need persistence
+- Reduces localStorage payload size
+
+### Tab Switching Flow
+
+```mermaid
+sequenceDiagram
+    participant Tab
+    participant Store
+    participant App
+    participant Excalidraw
+    
+    Tab->>Store: setCurrentTabId(5)
+    Store->>Store: Update currentTabId
+    Store->>localStorage: Save
+    Store->>App: Trigger re-render
+    App->>App: currentTab changes
+    App->>Excalidraw: Remount with new key
+    Excalidraw->>Excalidraw: Load tab 5 data
+```
+
+### Import Flow
+
+**ImportButton/index.tsx** (src/components/ImportButton/index.tsx:46-64)
+
+```tsx
+const onSubmit = async ({ excalidrawUrl }) => {
+  const excalidrawBoard = await getExcalidrawBoard(excalidrawUrl);
+  
+  const newTabId = createTab();        // Step 1: Create empty tab
+  
+  const newTabData = {                  // Step 2: Prepare imported data
+    id: newTabId,
+    title: 'Imported board',
+    elements: excalidrawBoard.elements,
+    appState: {
+      viewBackgroundColor: excalidrawBoard.appState.viewBackgroundColor,
+    },
+  };
+  
+  updateTab(newTabId, newTabData);     // Step 3: Update with imported data
+  setCurrentTabId(newTabId);            // Step 4: Switch to new tab
+};
+```
+
+## Store Access Patterns
+
+### Accessing State
+
+```tsx
+// Select specific state
+const tabs = useAppStore((state) => state.tabs);
+const currentTabId = useAppStore((state) => state.currentTabId);
+
+// Select multiple values
+const { tabs, currentTabId } = useAppStore();
+
+// Derived state
+const currentTab = useAppStore((state) => 
+  state.tabs.find(t => t.id === state.currentTabId)
+);
+```
+
+### Calling Actions
+
+```tsx
+// Direct action call
+const { updateTab } = useAppStore();
+updateTab(5, { title: 'New Title' });
+
+// Multiple actions
+const { createTab, setCurrentTabId, deleteTab } = useAppStore();
+```
+
+### Performance Optimization
+
+**With selectors** (prevents unnecessary re-renders):
+
+```tsx
+// ✅ Only re-renders when tabs array changes
+const tabs = useAppStore((state) => state.tabs);
+
+// ❌ Re-renders on any store change
+const { tabs } = useAppStore();
+```
+
+## Persistence Strategy
+
+### Synchronous Writes
+
+Every action immediately calls `saveAppData()`:
+
+```tsx
+setCurrentTabId: (id: number) => {
+  set((state) => {
+    const newAppData: AppData = { /* ... */ };
+    saveAppData(newAppData);  // Synchronous localStorage write
+    return newAppData;
+  });
+}
+```
+
+**Implications:**
+- No data loss risk
+- Potential performance impact on rapid changes
+- No debouncing implemented
+
+### Storage Format
+
+**Key:** `excalidraw-tabs-data`
+
+**Value:** JSON-serialized AppData
+
+```json
+{
+  "tabs": [
+    {
+      "id": 0,
+      "title": "Tab 1",
+      "elements": [...],
+      "appState": {
+        "viewBackgroundColor": "#ffffff",
+        "theme": "light",
+        "zoom": { "value": 1 },
+        "scrollX": 0,
+        "scrollY": 0
+      }
+    }
+  ],
+  "currentTabId": 0
+}
+```
+
+### Hydration
+
+**On app initialization:**
+
+```tsx
+const storedData = getAppData();        // Load from localStorage
+const data = storedData || defaultAppData;  // Fallback to defaults
+
+return {
+  tabs: data.tabs,
+  currentTabId: data.currentTabId,
+  // ... actions
+};
+```
+
+**No validation** is performed on stored data - assumes well-formed AppData.
+
+## State Management Best Practices
+
+### Immutability
+
+All updates use immutable patterns:
+
+```tsx
+// ✅ Immutable array update
+const newTabs = state.tabs.map(tab => 
+  tab.id === id ? { ...tab, ...updates } : tab
+);
+
+// ❌ Mutable update (don't do this)
+const tab = state.tabs.find(t => t.id === id);
+tab.title = 'New Title';
+```
+
+### Action Composition
+
+Actions are often called in sequence:
+
+```tsx
+const newTabId = createTab();      // Creates and saves
+setCurrentTabId(newTabId);          // Updates and saves
+// Two localStorage writes occur
+```
+
+**Trade-off:** Simplicity vs. performance (could batch writes)
+
+### Error Handling
+
+No explicit error handling for:
+- localStorage quota exceeded
+- JSON serialization failures
+- Invalid state shapes
+
+**Potential improvements:**
+- Try/catch around `saveAppData`
+- Validation layer for stored data
+- Error recovery strategies
+
+## Store Export Pattern
+
+**store/index.ts** (src/store/index.ts)
+
+```tsx
+export { useAppStore } from './appStore';
+```
+
+Provides clean import path:
+
+```tsx
+import { useAppStore } from './store';  // ✅
+import { useAppStore } from './store/appStore';  // Also works
+```
+
+## Debugging
+
+### Zustand DevTools
+
+Not currently enabled. To add:
+
+```tsx
+import { devtools } from 'zustand/middleware';
+
+export const useAppStore = create<AppStoreState>()(devtools((set) => ({
+  // ... store implementation
+}), { name: 'ExcalidrawMultiTabs' }));
+```
+
+### Manual Inspection
+
+```tsx
+// In browser console
+JSON.parse(localStorage.getItem('excalidraw-tabs-data'));
+
+// Or programmatically
+import { getAppData } from './utils/storage-utils';
+console.log(getAppData());
+```
+
+## Migration Considerations
+
+**No versioning** is implemented for stored data. Future schema changes may require:
+
+```tsx
+const storedData = getAppData();
+if (storedData) {
+  // Check version and migrate if needed
+  const migratedData = migrateFromV1toV2(storedData);
+  saveAppData(migratedData);
+}
+```
+
+**Recommended approach:**
+- Add `version` field to AppData
+- Implement migration functions
+- Handle legacy formats gracefully

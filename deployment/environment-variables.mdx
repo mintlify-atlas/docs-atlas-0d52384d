@@ -1,0 +1,372 @@
+---
+title: Environment Variables
+description: Configuration options for Excalidraw Multi-Tabs
+---
+
+## Overview
+
+Excalidraw Multi-Tabs is a client-side application with minimal server configuration. Most settings are configured at build time through Vite environment variables.
+
+## Build-Time Variables
+
+These environment variables are embedded into the application during the build process.
+
+### VITE_BASE_PATH
+
+Defines the base path for the application when deployed to a subdirectory.
+
+<ParamField path="VITE_BASE_PATH" type="string" default="/">
+  Base URL path for the application
+</ParamField>
+
+**Usage:**
+
+```bash
+# Build for subdirectory deployment
+VITE_BASE_PATH=/excalidraw npm run build
+```
+
+```dockerfile Dockerfile
+# Build with custom base path
+FROM node:20.19.2-slim AS build
+WORKDIR /app
+COPY . .
+RUN npm install -g pnpm@10
+RUN pnpm install --frozen-lockfile -r
+
+# Set base path during build
+ENV VITE_BASE_PATH=/apps/excalidraw
+RUN pnpm run build
+
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+**Examples:**
+
+<CodeGroup>
+```bash Root Path (Default)
+export VITE_BASE_PATH=/
+```
+
+```bash Subdirectory
+export VITE_BASE_PATH=/excalidraw
+```
+
+```bash Multiple Levels
+export VITE_BASE_PATH=/apps/drawing/excalidraw
+```
+</CodeGroup>
+
+<Warning>
+  The `VITE_BASE_PATH` variable must be set during build time. Changing it after the application is built requires rebuilding.
+</Warning>
+
+## Runtime Configuration
+
+### Nginx Configuration
+
+Since the application runs on Nginx, you can configure the web server through environment variables or configuration files.
+
+#### Port Configuration
+
+The default Nginx port is 80. To change it:
+
+<CodeGroup>
+```yaml Docker Compose
+services:
+  excalidraw:
+    image: ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+    ports:
+      - "8080:80"  # Map host port 8080 to container port 80
+```
+
+```bash Docker Run
+docker run -p 3000:80 ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+```
+</CodeGroup>
+
+#### Custom Nginx Config
+
+Mount a custom configuration file:
+
+```yaml docker-compose.yml
+services:
+  excalidraw:
+    image: ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+```
+
+## Client-Side Storage
+
+Excalidraw Multi-Tabs stores all drawing data locally in the browser using:
+
+- **LocalStorage**: Tab metadata and application state
+- **IndexedDB**: Drawing elements and large data structures
+
+<Info>
+  All data is stored client-side. No backend server or database is required.
+</Info>
+
+### Storage Keys
+
+The application uses the following storage keys:
+
+| Key | Type | Purpose |
+|-----|------|----------|
+| `excalidraw-tabs` | LocalStorage | Tab list and metadata |
+| `excalidraw-current-tab` | LocalStorage | Currently active tab ID |
+| `excalidraw-tab-{id}` | IndexedDB | Drawing elements for each tab |
+
+## Security Configuration
+
+### Content Security Policy
+
+Add CSP headers via Nginx configuration:
+
+```nginx nginx.conf
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # Security headers
+    add_header Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; img-src 'self' blob: data: https:; font-src 'self' data:;" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "no-referrer-when-downgrade" always;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+### CORS Configuration
+
+If you need to enable CORS for external resources:
+
+```nginx nginx.conf
+server {
+    listen 80;
+
+    location / {
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Allow-Methods "GET, POST, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "Origin, Content-Type, Accept" always;
+        
+        if ($request_method = 'OPTIONS') {
+            return 204;
+        }
+
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+## Performance Tuning
+
+### Compression
+
+Enable Gzip compression in Nginx:
+
+```nginx nginx.conf
+http {
+    # Gzip compression
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_comp_level 6;
+    gzip_types
+        text/plain
+        text/css
+        text/xml
+        text/javascript
+        application/javascript
+        application/x-javascript
+        application/json
+        application/xml+rss;
+
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+}
+```
+
+### Caching
+
+Configure browser caching:
+
+```nginx nginx.conf
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # Cache static assets
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # No cache for HTML
+    location ~* \.html?$ {
+        expires -1;
+        add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate";
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+## Logging Configuration
+
+### Nginx Access Logs
+
+Customize log format:
+
+```nginx nginx.conf
+http {
+    log_format detailed '$remote_addr - $remote_user [$time_local] '
+                       '"$request" $status $body_bytes_sent '
+                       '"$http_referer" "$http_user_agent" '
+                       '$request_time $upstream_response_time';
+
+    access_log /var/log/nginx/access.log detailed;
+    error_log /var/log/nginx/error.log warn;
+
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+    }
+}
+```
+
+### Docker Logging
+
+Configure container logging:
+
+```yaml docker-compose.yml
+services:
+  excalidraw:
+    image: ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "app,environment"
+    environment:
+      - NGINX_ACCESS_LOG=/var/log/nginx/access.log
+      - NGINX_ERROR_LOG=/var/log/nginx/error.log
+```
+
+## Kubernetes Environment Variables
+
+When deploying to Kubernetes, use ConfigMaps and Secrets:
+
+### ConfigMap
+
+```yaml configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: excalidraw-config
+  namespace: default
+data:
+  nginx.conf: |
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+        
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+```
+
+### Using ConfigMap
+
+```yaml deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excalidraw-multi-tabs
+spec:
+  template:
+    spec:
+      containers:
+      - name: excalidraw
+        image: ghcr.io/montejojorge/excalidraw-multi-tabs:latest
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/conf.d/default.conf
+          subPath: nginx.conf
+      volumes:
+      - name: config
+        configMap:
+          name: excalidraw-config
+```
+
+## Development Variables
+
+### Local Development
+
+When running locally with `npm run dev`:
+
+```bash .env.development
+# Development server port
+VITE_PORT=5173
+
+# Base path
+VITE_BASE_PATH=/
+
+# Enable development features
+VITE_DEV_MODE=true
+```
+
+### Production Build
+
+```bash .env.production
+# Production base path
+VITE_BASE_PATH=/
+
+# Disable development features
+VITE_DEV_MODE=false
+```
+
+<Info>
+  Create `.env.local` for local overrides that won't be committed to version control.
+</Info>
+
+## Summary
+
+### Key Points
+
+1. **Build-time variables** (VITE_*) must be set before building
+2. **Runtime configuration** is handled through Nginx
+3. **No backend required** - all data is client-side
+4. **Security headers** should be configured in Nginx
+5. **Performance optimization** through compression and caching
+
+### Quick Reference
+
+| Variable | Type | Default | Purpose |
+|----------|------|---------|----------|
+| `VITE_BASE_PATH` | Build-time | `/` | Application base URL path |
+| Port mapping | Runtime | `80` | Container port (map to host port) |
+| Storage | Client-side | Browser | LocalStorage + IndexedDB |
+
+<Warning>
+  Always rebuild the application when changing build-time environment variables.
+</Warning>

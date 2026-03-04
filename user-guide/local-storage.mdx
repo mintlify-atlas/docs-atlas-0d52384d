@@ -1,0 +1,256 @@
+---
+title: Local Storage and Data Persistence
+description: Understanding how Excalidraw Multi-Tabs saves your work and manages data persistence
+---
+
+Excalidraw Multi-Tabs automatically saves all your work to your browser's local storage. This ensures your drawings persist between sessions without requiring a backend server or cloud storage.
+
+## How Automatic Saving Works
+
+Your workspace data is automatically saved to local storage whenever you make changes. This happens instantly and requires no manual action.
+
+### What Gets Saved
+
+All workspace data is stored under a single storage key (`excalidraw-tabs-data`) and includes:
+
+#### Tab Information
+For each tab in your workspace:
+- **Tab ID**: A unique numeric identifier
+- **Tab title**: The name you've given the tab
+- **Elements**: All drawing elements (shapes, text, arrows, images, etc.)
+- **App state**: Visual settings like view background color
+
+#### Workspace State
+- **Current tab ID**: Which tab is currently active
+- **All tabs**: The complete list of tabs in your workspace
+
+### When Data Is Saved
+
+Automatic saves occur whenever you:
+
+<CardGroup cols={2}>
+  <Card title="Create a Tab" icon="plus">
+    A new tab is added to storage immediately after creation
+  </Card>
+  
+  <Card title="Switch Tabs" icon="arrow-right-arrow-left">
+    The active tab ID is updated in storage
+  </Card>
+  
+  <Card title="Rename a Tab" icon="pen">
+    The tab's new title is saved as soon as you confirm the change
+  </Card>
+  
+  <Card title="Delete a Tab" icon="trash">
+    The tab is removed from storage, and the new active tab is recorded
+  </Card>
+  
+  <Card title="Update a Drawing" icon="paintbrush">
+    Changes to drawing elements are saved to the active tab
+  </Card>
+  
+  <Card title="Import a Drawing" icon="download">
+    The imported tab and its contents are saved immediately
+  </Card>
+</CardGroup>
+
+## Data Persistence Between Sessions
+
+### First-Time Launch
+
+When you first open Excalidraw Multi-Tabs:
+
+1. The application checks local storage for existing data
+2. If no data is found, it creates a default workspace:
+   - One tab named "Tab 1"
+   - The tab is empty (no elements)
+   - This tab becomes the active tab
+3. This default workspace is immediately saved to local storage
+
+### Returning to the App
+
+When you return to Excalidraw Multi-Tabs:
+
+1. The application loads data from local storage
+2. All your tabs are restored exactly as you left them:
+   - Same tab titles
+   - Same drawing elements in each tab
+   - Same visual settings (background colors, etc.)
+   - The same tab is active
+3. You can resume work immediately without any data loss
+
+## Browser Local Storage Details
+
+### Storage Location
+
+Your data is stored in your browser's local storage:
+- **Storage key**: `excalidraw-tabs-data`
+- **Format**: JSON string containing all workspace data
+- **Location**: Specific to your browser and the domain where the app is hosted
+
+### Storage Capacity
+
+Local storage typically allows:
+- **Size limit**: ~5-10 MB per domain (varies by browser)
+- **For most users**: This is sufficient for dozens of tabs with complex drawings
+- **If you exceed limits**: The browser may show errors or fail to save
+
+<Tip>
+If you work with very large or complex drawings, consider periodically exporting your work using Excalidraw's built-in export features.
+</Tip>
+
+## Important Considerations
+
+### Browser-Specific Storage
+
+<Warning>
+Local storage is isolated to:
+- **The specific browser** you're using (Chrome, Firefox, Safari, etc.)
+- **The specific domain** where the app is hosted
+
+This means:
+- Data in Chrome won't appear in Firefox
+- Data won't sync across different devices
+- If you access the app from a different URL, you'll have a separate workspace
+</Warning>
+
+### Private/Incognito Mode
+
+<Warning>
+When using private or incognito browsing:
+- Local storage works during the session
+- **All data is deleted when you close the private window**
+- Your work will not persist between sessions
+
+Avoid using private mode if you want to save your work long-term.
+</Warning>
+
+### Clearing Browser Data
+
+<Warning>
+Your workspace data will be lost if you:
+- Clear browser data/cache (if local storage is included)
+- Uninstall the browser without backing up data
+- Use browser cleanup tools that remove local storage
+
+Always export important drawings before performing browser maintenance.
+</Warning>
+
+## Data Management Best Practices
+
+### Regular Exports
+
+Since data is only stored locally:
+
+1. Use Excalidraw's export features to save important drawings as files
+2. Export to `.excalidraw` format to preserve full editability
+3. Store exports in cloud storage or backup systems
+4. Consider exporting after completing major work
+
+### Testing Storage
+
+To verify your data persists:
+
+<Steps>
+  <Step title="Create test content">
+    Create a few tabs with simple drawings
+  </Step>
+  
+  <Step title="Close the browser">
+    Completely close the browser application (not just the tab)
+  </Step>
+  
+  <Step title="Reopen the app">
+    Open the browser and navigate back to Excalidraw Multi-Tabs
+  </Step>
+  
+  <Step title="Verify data">
+    Confirm all your tabs and drawings are still present
+  </Step>
+</Steps>
+
+### Multiple Installations
+
+If you self-host Excalidraw Multi-Tabs:
+
+- Each domain/subdomain has separate local storage
+- `app.example.com` and `drawings.example.com` won't share data
+- This allows you to maintain separate workspaces for different purposes
+
+## Technical Details
+
+### Storage Schema
+
+The data stored in local storage follows this structure:
+
+```json
+{
+  "tabs": [
+    {
+      "id": 0,
+      "title": "Tab 1",
+      "elements": [],
+      "appState": {}
+    },
+    {
+      "id": 1,
+      "title": "My Drawing",
+      "elements": [/* Excalidraw elements */],
+      "appState": {
+        "viewBackgroundColor": "#ffffff"
+      }
+    }
+  ],
+  "currentTabId": 1
+}
+```
+
+### State Management
+
+The application uses Zustand for state management:
+- In-memory state mirrors local storage data
+- Every state change triggers a save to local storage
+- The storage utility functions (`saveAppData`, `getAppData`) handle all reads and writes
+- Data is serialized to JSON before storage and parsed when retrieved
+
+## Troubleshooting Storage Issues
+
+### Data Not Persisting
+
+If your data doesn't persist between sessions:
+
+1. **Check browser settings**: Ensure local storage is enabled
+2. **Verify not in private mode**: Private/incognito mode clears data on exit
+3. **Check storage quota**: You may have exceeded browser storage limits
+4. **Inspect browser console**: Look for storage-related errors
+
+### Corrupted Data
+
+If the app fails to load due to corrupted storage:
+
+1. Open browser developer tools (F12)
+2. Go to Application/Storage tab
+3. Find Local Storage for your domain
+4. Delete the `excalidraw-tabs-data` key
+5. Refresh the page (app will start with default data)
+
+<Warning>
+Deleting the storage key will permanently remove all your tabs and drawings. Only do this if the data is already inaccessible.
+</Warning>
+
+### Exporting Storage Data
+
+To manually backup your storage:
+
+1. Open browser developer tools (F12)
+2. Go to Console tab
+3. Run: `localStorage.getItem('excalidraw-tabs-data')`
+4. Copy the output JSON string
+5. Save to a text file for backup
+
+To restore:
+
+1. Open browser developer tools
+2. Go to Console tab
+3. Run: `localStorage.setItem('excalidraw-tabs-data', 'YOUR_JSON_STRING')`
+4. Refresh the page

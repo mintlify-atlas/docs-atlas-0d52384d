@@ -1,0 +1,339 @@
+---
+title: Features
+description: Explore all the powerful features of Excalidraw Multi-Tabs
+---
+
+Excalidraw Multi-Tabs extends the popular Excalidraw drawing tool with multi-tab support and self-hosting capabilities. This page explains how each feature works under the hood.
+
+## Multi-tab interface
+
+Work on multiple drawings simultaneously without switching between browser tabs or windows. The tab system provides a familiar, browser-like experience for managing your drawings.
+
+### How it works
+
+The application uses [Zustand](https://github.com/pmndrs/zustand) for state management with automatic persistence:
+
+```typescript
+interface ITab {
+  id: number;
+  title: string;
+  elements: readonly ExcalidrawElement[];
+  appState: Partial<AppState>;
+}
+```
+
+Each tab stores:
+- **Unique identifier** - Auto-incrementing ID for tracking
+- **Custom title** - Editable tab names (click active tab to rename)
+- **Drawing elements** - All shapes, text, and drawings
+- **Canvas state** - View position, zoom level, theme, and background color
+
+The tab bar (`src/components/TabBar/index.tsx:7`) renders all tabs dynamically and provides a "+" button to create new tabs. When you switch tabs, the entire Excalidraw instance re-renders with the selected tab's data using React keys (`src/App.tsx:43`).
+
+### Tab management
+
+- **Create tabs** - Click the "+" button or import from Excalidraw
+- **Rename tabs** - Click the active tab's title to edit inline
+- **Delete tabs** - Click the trash icon on the active tab
+- **Switch tabs** - Click any tab to make it active
+
+<Note>
+When deleting a tab with content, you'll see a confirmation dialog to prevent accidental data loss (`src/components/Tab/index.tsx:36`).
+</Note>
+
+## Full Excalidraw functionality
+
+All Excalidraw features work exactly as they do on excalidraw.com - this is not a simplified version.
+
+### Technical implementation
+
+The app integrates the official `@excalidraw/excalidraw` package (v0.18.0) as a React component:
+
+```typescript
+<Excalidraw
+  key={currentTabId}
+  onChange={handleOnChange}
+  initialData={{
+    elements: currentTab.elements,
+    appState: currentTab.appState,
+  }}
+/>
+```
+
+Key integration points:
+- **Per-tab instances** - Each tab gets a fresh Excalidraw instance using React's `key` prop
+- **State synchronization** - The `onChange` handler (`src/App.tsx:14`) captures every change
+- **Preserved state** - View position, zoom, theme, and background color persist across tab switches
+
+### Available features
+
+You get access to all standard Excalidraw capabilities:
+
+<CardGroup cols={2}>
+  <Card title="Drawing tools" icon="pen">
+    Rectangles, ellipses, diamonds, arrows, lines, freehand, text, and images
+  </Card>
+  
+  <Card title="Styling options" icon="palette">
+    Colors, stroke styles, fill patterns, opacity, fonts, and text alignment
+  </Card>
+  
+  <Card title="Collaboration" icon="users">
+    Selection tools, grouping, layers, alignment, and element ordering
+  </Card>
+  
+  <Card title="Customization" icon="sliders">
+    Light/dark theme, grid mode, zen mode, and canvas background colors
+  </Card>
+</CardGroup>
+
+## Local storage persistence
+
+Your drawings automatically save to your browser's local storage - no server uploads, no accounts required.
+
+### Storage mechanism
+
+The app uses the Web Storage API to persist the entire application state:
+
+```typescript
+const STORAGE_KEY = 'excalidraw-tabs-data';
+
+export const saveAppData = (data: AppData) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+};
+
+export const getAppData = (): AppData | null => {
+  const data = localStorage.getItem(STORAGE_KEY);
+  return data ? JSON.parse(data) : null;
+};
+```
+
+Every state change triggers a save operation (`src/store/appStore.ts:39`, `src/store/appStore.ts:63`, `src/store/appStore.ts:78`, `src/store/appStore.ts:98`), including:
+- Creating new tabs
+- Switching between tabs  
+- Drawing or modifying elements
+- Updating tab titles
+- Deleting tabs
+
+### Data structure
+
+All data is stored as a single JSON object containing:
+
+```typescript
+interface AppData {
+  tabs: ITab[];        // Array of all tabs with their drawings
+  currentTabId: number; // ID of the currently active tab
+}
+```
+
+<Warning>
+Local storage is browser-specific and domain-specific. Your drawings won't sync across different browsers or devices. Always export important work for backup.
+</Warning>
+
+### Storage initialization
+
+On first load (`src/store/appStore.ts:26`), if no stored data exists, the app creates a default state with one empty tab:
+
+```typescript
+const defaultAppData: AppData = {
+  tabs: [
+    {
+      id: 0,
+      title: 'Tab 1',
+      elements: [],
+      appState: {},
+    },
+  ],
+  currentTabId: 0,
+};
+```
+
+## Import from Excalidraw
+
+Seamlessly import drawings from excalidraw.com by pasting shareable links. This feature handles encrypted and compressed Excalidraw data.
+
+### Import process
+
+1. In excalidraw.com, open the **Share** menu and select **Export to link**
+2. Copy the generated URL (format: `https://excalidraw.com/#json=fileKey,privateKey`)
+3. Click **Import from Excalidraw** in the tab bar
+4. Paste the URL - import starts automatically on paste
+
+### Decryption and decompression
+
+The import functionality (`src/utils/import.ts:5`) implements Excalidraw's encryption protocol:
+
+```typescript
+export const getExcalidrawBoard = async (url: string) => {
+  const frag = url.split('#')[1];
+  const jsonParam = new URLSearchParams(frag).get('json') || '';
+  const [fileKey, privateKey] = jsonParam.split(',');
+
+  const response = await axios.get(
+    `https://json.excalidraw.com/api/v2/${fileKey}`,
+    { responseType: 'arraybuffer' }
+  );
+
+  const { data: decompressedData } = await decompressData(
+    new Uint8Array(response.data),
+    { decryptionKey: privateKey }
+  );
+
+  return JSON.parse(new TextDecoder().decode(decompressedData));
+};
+```
+
+The decompression pipeline (`src/utils/encode.ts:39`):
+1. **Split buffers** - Separates metadata, initialization vector (IV), and encrypted data
+2. **Decrypt data** - Uses AES-GCM with the private key from the URL (`src/utils/encryption.ts:27`)
+3. **Decompress** - Inflates using pako (zlib compression) (`src/utils/encode.ts:53`)
+4. **Parse JSON** - Extracts drawing elements and app state
+
+<Info>
+The import validates URLs using Zod schema validation (`src/components/ImportButton/index.tsx:19`) to ensure they start with `https://excalidraw.com/#json=`.
+</Info>
+
+### Auto-submit on paste
+
+The import modal includes a UX optimization - pasting a URL automatically triggers submission:
+
+```typescript
+onPaste={(e) => {
+  e.preventDefault();
+  const pastedValue = e.clipboardData.getData('text');
+  setValue('excalidrawUrl', pastedValue);
+  handleSubmit(onSubmit)();
+}}
+```
+
+This eliminates the need to paste and then click a submit button (`src/components/ImportButton/index.tsx:100`).
+
+## Docker-ready deployment
+
+Deploy Excalidraw Multi-Tabs with a single command using the pre-built Docker image.
+
+### Quick start
+
+Pull and run the latest image:
+
+```bash
+docker run -p 3000:80 ghcr.io/montejojorge/excalidraw-multi-tabs
+```
+
+Access the application at `http://localhost:3000`.
+
+### Multi-stage build
+
+The Dockerfile uses a multi-stage build pattern for optimal image size:
+
+```dockerfile
+# Stage 1: Build the application
+FROM node:20.19.2-slim AS build
+WORKDIR /app
+COPY . .
+RUN npm install -g pnpm@10
+RUN pnpm install --frozen-lockfile -r
+RUN pnpm run build
+
+# Stage 2: Serve with nginx
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+Benefits:
+- **Small image size** - Final image only contains nginx and static files
+- **Fast builds** - Uses pnpm with frozen lockfile for reproducible builds
+- **Production-ready** - nginx Alpine provides a minimal, secure web server
+
+<Tip>
+The image is also available on Docker Hub as `montejojorge/excalidraw-multi-tabs` if you prefer that registry.
+</Tip>
+
+### Build configuration
+
+The Vite build process (`package.json:14`) compiles TypeScript and bundles assets:
+
+```bash
+tsc -b && vite build
+```
+
+Output goes to `/app/dist`, which nginx serves as a static site. This means all data storage happens client-side via local storage.
+
+## Self-hostable
+
+Run your own instance with complete control over deployment and data privacy.
+
+### Why self-host?
+
+<CardGroup cols={2}>
+  <Card title="Data privacy" icon="lock">
+    All drawings stay in your users' browsers - no data sent to external servers except when importing from excalidraw.com
+  </Card>
+  
+  <Card title="Customization" icon="code">
+    Modify the source code to add custom features, branding, or integrations
+  </Card>
+  
+  <Card title="Network isolation" icon="shield">
+    Deploy on internal networks without internet access (disable import feature)
+  </Card>
+  
+  <Card title="No vendor lock-in" icon="unlock">
+    MIT licensed - use, modify, and distribute freely
+  </Card>
+</CardGroup>
+
+### Deployment options
+
+Since the app is purely client-side, you can deploy it anywhere that serves static files:
+
+**Container platforms**
+- Docker / Podman
+- Kubernetes
+- AWS ECS / Fargate
+- Google Cloud Run
+
+**Static hosting**
+- Nginx / Apache
+- Vercel / Netlify / Cloudflare Pages
+- AWS S3 + CloudFront
+- GitHub Pages
+
+**Development**
+```bash
+# Clone the repository
+git clone https://github.com/MontejoJorge/excalidraw-multi-tabs
+cd excalidraw-multi-tabs
+
+# Install dependencies
+pnpm install
+
+# Run development server
+pnpm dev
+```
+
+### Network requirements
+
+The application makes external requests only for:
+- **Importing drawings** - Fetches from `https://json.excalidraw.com/api/v2/` (`src/utils/import.ts:12`)
+- **Font loading** - Loads Excalidraw's fonts from CDN (if used)
+
+All other operations are 100% client-side with no backend required.
+
+<Note>
+If deploying in an air-gapped environment, you can remove the import button from the UI or implement a local alternative for sharing drawings.
+</Note>
+
+### Technology stack
+
+Built with modern web technologies:
+
+- **React 19** - UI framework
+- **TypeScript 5.8** - Type safety
+- **Vite 7** - Build tool and dev server
+- **Zustand 5** - State management
+- **Excalidraw 0.18** - Drawing engine
+- **React Hook Form** - Form handling
+- **Zod** - Runtime validation
+- **Pako** - Compression/decompression
+- **Tailwind CSS 4** - Styling

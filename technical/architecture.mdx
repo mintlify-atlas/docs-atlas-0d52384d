@@ -1,0 +1,514 @@
+---
+title: System Architecture
+description: Comprehensive overview of Excalidraw Multi-Tabs architecture and component structure
+---
+
+## Overview
+
+Excalidraw Multi-Tabs is built as a React application that wraps the official Excalidraw component with a custom tab management system. The architecture follows a component-based design with centralized state management using Zustand.
+
+## Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "Application Layer"
+        Main[main.tsx] --> App[App.tsx]
+    end
+    
+    subgraph "UI Components"
+        App --> TabBar[TabBar Component]
+        App --> Excalidraw[Excalidraw Component]
+        TabBar --> Tab[Tab Component]
+        TabBar --> ImportButton[ImportButton Component]
+        ImportButton --> Modal[Modal Component]
+    end
+    
+    subgraph "State Management"
+        Store[appStore.ts]
+        App -.->|useAppStore| Store
+        TabBar -.->|useAppStore| Store
+        Tab -.->|useAppStore| Store
+        ImportButton -.->|useAppStore| Store
+    end
+    
+    subgraph "Utilities"
+        StorageUtils[storage-utils.ts]
+        ImportUtils[import.ts]
+        EncodeUtils[encode.ts]
+        EncryptionUtils[encryption.ts]
+    end
+    
+    subgraph "Persistence"
+        LocalStorage[(localStorage)]
+        StorageUtils <--> LocalStorage
+    end
+    
+    subgraph "External Services"
+        ExcalidrawAPI[json.excalidraw.com]
+        ImportUtils --> ExcalidrawAPI
+    end
+    
+    Store --> StorageUtils
+    ImportButton --> ImportUtils
+    ImportUtils --> EncodeUtils
+    EncodeUtils --> EncryptionUtils
+    
+    style App fill:#e1f5ff
+    style Store fill:#fff4e1
+    style LocalStorage fill:#f0f0f0
+```
+
+## Component Structure
+
+### Application Entry Point
+
+**main.tsx** (src/main.tsx:1-14)
+
+The entry point initializes the React application with StrictMode enabled:
+
+```tsx
+import '@excalidraw/excalidraw/index.css';
+import './index.css';
+
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import App from './App.tsx';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+
+### Core Components
+
+#### App Component
+
+**App.tsx** (src/App.tsx:1-55)
+
+The main application component that:
+- Manages the active Excalidraw instance
+- Handles drawing changes and syncs with state
+- Re-mounts Excalidraw when tabs switch (via `key={currentTabId}`)
+
+```tsx
+function App() {
+  const { tabs, currentTabId, updateTab } = useAppStore();
+  const currentTab = tabs.find((t) => t.id === currentTabId) || tabs[0];
+
+  const handleOnChange = useCallback(
+    (elements: readonly OrderedExcalidrawElement[], state: AppState) => {
+      if (!currentTab) return;
+
+      const updatedTab = {
+        elements: elements,
+        appState: {
+          viewBackgroundColor: state.viewBackgroundColor,
+          theme: state.theme,
+          zoom: state.zoom,
+          scrollX: state.scrollX,
+          scrollY: state.scrollY,
+        },
+      };
+
+      updateTab(currentTabId, updatedTab);
+    },
+    [currentTabId],
+  );
+
+  return (
+    <>
+      <TabBar />
+      <Excalidraw
+        key={currentTabId}
+        onChange={handleOnChange}
+        initialData={{
+          elements: currentTab.elements,
+          appState: currentTab.appState,
+        }}
+      />
+    </>
+  );
+}
+```
+
+**Key behaviors:**
+- Uses `key={currentTabId}` to force Excalidraw remount on tab switch (src/App.tsx:43)
+- Captures only essential AppState properties to avoid serialization issues (src/App.tsx:20-26)
+- Updates tab data on every change through the `onChange` callback (src/App.tsx:14-33)
+
+#### TabBar Component
+
+**TabBar** (src/components/TabBar/index.tsx:1-36)
+
+Orchestrates the tab interface:
+
+```tsx
+const TabBar = () => {
+  const { tabs, setCurrentTabId, createTab } = useAppStore();
+
+  const handleCreateTabBtnClick = () => {
+    const newTabId = createTab();
+    setCurrentTabId(newTabId);
+  };
+
+  return (
+    <div className={style.container}>
+      <div className={style.tabBar}>
+        {tabs.map((tab, index) => (
+          <Tab key={index} tab={tab} />
+        ))}
+      </div>
+      <button className={style.createTabButton} onClick={handleCreateTabBtnClick}>
+        <PlusIcon />
+      </button>
+      <ImportModal />
+    </div>
+  );
+};
+```
+
+**Responsibilities:**
+- Renders all tabs
+- Provides "Create Tab" button
+- Integrates import functionality
+
+#### Tab Component
+
+**Tab** (src/components/Tab/index.tsx:1-105)
+
+Individual tab with inline editing and deletion:
+
+```tsx
+const Tab = ({ tab }: TabProps) => {
+  const { currentTabId, setCurrentTabId, updateTab, deleteTab } = useAppStore();
+  const [isEditing, setIsEditing] = useState(false);
+  const { register, handleSubmit, reset } = useForm<FormData>({
+    defaultValues: { title: tab.title },
+  });
+
+  const isActive = currentTabId === tab.id;
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    if (tab.elements.length === 0) {
+      deleteTab(tab.id);
+      return;
+    }
+
+    const isConfirmed = confirm('Are you sure you want to delete this tab?');
+    if (!isConfirmed) return;
+    deleteTab(tab.id);
+  };
+  // ...
+};
+```
+
+**Features:**
+- Inline title editing with react-hook-form (src/components/Tab/index.tsx:22-24)
+- Conditional delete confirmation (only for non-empty tabs) (src/components/Tab/index.tsx:31-38)
+- Active tab visual indication (src/components/Tab/index.tsx:26)
+
+#### ImportButton Component
+
+**ImportButton** (src/components/ImportButton/index.tsx:1-116)
+
+Enables importing drawings from excalidraw.com:
+
+```tsx
+const ImportModal = () => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { createTab, updateTab, setCurrentTabId } = useAppStore();
+
+  const onSubmit: SubmitHandler<InputForm> = async ({ excalidrawUrl }) => {
+    try {
+      const excalidrawBoard = await getExcalidrawBoard(excalidrawUrl);
+      const newTabId = createTab();
+      
+      const newTabData: ITab = {
+        id: newTabId,
+        title: 'Imported board',
+        elements: excalidrawBoard.elements,
+        appState: {
+          viewBackgroundColor: excalidrawBoard.appState.viewBackgroundColor,
+        },
+      };
+
+      updateTab(newTabId, newTabData);
+      setCurrentTabId(newTabId);
+      setIsModalOpen(false);
+      reset();
+    } catch (error) {
+      // Error handling
+    }
+  };
+};
+```
+
+**Key features:**
+- Validates Excalidraw share URLs with Zod (src/components/ImportButton/index.tsx:19-23)
+- Auto-submits on paste (src/components/ImportButton/index.tsx:100-105)
+- Creates new tab with imported content (src/components/ImportButton/index.tsx:50-62)
+
+#### Modal Component
+
+**Modal** (src/components/Modal/index.tsx:1-28)
+
+Simple reusable modal with overlay click-to-close:
+
+```tsx
+const Modal = ({ isOpen, onClose, children }: ModalProps) => {
+  if (!isOpen) return null;
+
+  const handleOverlayClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
+  return (
+    <div className={style.overlay} onClick={handleOverlayClick}>
+      <div className={style.modal}>{children}</div>
+    </div>
+  );
+};
+```
+
+## Data Flow
+
+### Tab Creation Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant TabBar
+    participant Store
+    participant Storage
+    
+    User->>TabBar: Click "New Tab" button
+    TabBar->>Store: createTab()
+    Store->>Store: Generate new tab ID
+    Store->>Store: Create ITab object
+    Store->>Storage: saveAppData()
+    Storage->>Storage: localStorage.setItem()
+    Store-->>TabBar: Return newTabId
+    TabBar->>Store: setCurrentTabId(newTabId)
+    Store->>Storage: saveAppData()
+```
+
+### Drawing Update Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Excalidraw
+    participant App
+    participant Store
+    participant Storage
+    
+    User->>Excalidraw: Draw/Edit
+    Excalidraw->>App: onChange(elements, state)
+    App->>App: Extract essential state
+    App->>Store: updateTab(id, updatedTab)
+    Store->>Store: Map and merge tab data
+    Store->>Storage: saveAppData()
+    Storage->>Storage: localStorage.setItem()
+```
+
+### Import Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant ImportButton
+    participant ImportUtils
+    participant ExcalidrawAPI
+    participant Store
+    
+    User->>ImportButton: Paste Excalidraw URL
+    ImportButton->>ImportUtils: getExcalidrawBoard(url)
+    ImportUtils->>ImportUtils: Parse URL for keys
+    ImportUtils->>ExcalidrawAPI: GET /api/v2/{fileKey}
+    ExcalidrawAPI-->>ImportUtils: Encrypted ArrayBuffer
+    ImportUtils->>ImportUtils: Decrypt & decompress
+    ImportUtils-->>ImportButton: Board data
+    ImportButton->>Store: createTab()
+    ImportButton->>Store: updateTab(newId, boardData)
+    ImportButton->>Store: setCurrentTabId(newId)
+```
+
+## Type Definitions
+
+**types/index.ts** (src/types/index.ts:1-15)
+
+```tsx
+export interface ITab {
+  id: number;
+  title: string;
+  elements: readonly ExcalidrawElement[];
+  appState: Partial<AppState>;
+}
+
+export interface AppData {
+  tabs: ITab[];
+  currentTabId: number;
+}
+```
+
+**Key type considerations:**
+- `elements` is readonly to match Excalidraw's API contract
+- `appState` is Partial to allow flexible state persistence
+- Simple numeric IDs for tabs (incremental)
+
+## Utility Modules
+
+### Storage Utilities
+
+**storage-utils.ts** (src/utils/storage-utils.ts:1-13)
+
+Minimalist localStorage wrapper:
+
+```tsx
+const STORAGE_KEY = 'excalidraw-tabs-data';
+
+export const saveAppData = (data: AppData) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+};
+
+export const getAppData = (): AppData | null => {
+  const data = localStorage.getItem(STORAGE_KEY);
+  return data ? JSON.parse(data) : null;
+};
+```
+
+### Import Utilities
+
+**import.ts** (src/utils/import.ts:1-35)
+
+Handles fetching and decrypting Excalidraw boards:
+
+```tsx
+export const getExcalidrawBoard = async (url: string) => {
+  const frag = url.split('#')[1];
+  const jsonParam = new URLSearchParams(frag).get('json') || '';
+  const [fileKey, privateKey] = jsonParam.split(',');
+
+  const response = (
+    await axios.get(`https://json.excalidraw.com/api/v2/${fileKey}`, {
+      responseType: 'arraybuffer',
+    })
+  ).data;
+
+  const uint8Array = new Uint8Array(response);
+  const { data: decompressedData } = await decompressData(uint8Array, {
+    decryptionKey: privateKey,
+  });
+
+  const jsonString = new TextDecoder().decode(decompressedData);
+  return JSON.parse(jsonString);
+};
+```
+
+### Encoding & Encryption
+
+**encode.ts** (src/utils/encode.ts:39-67)
+
+Decompresses encrypted Excalidraw data:
+
+```tsx
+export const decompressData = async <T extends Record<string, unknown>>(
+  bufferView: Uint8Array,
+  options: { decryptionKey: string },
+) => {
+  const [encodingMetadataBuffer, iv, buffer] = splitBuffers(bufferView);
+  
+  let decryptedBuffer = new Uint8Array(
+    await decryptData(iv, buffer, options.decryptionKey),
+  );
+
+  if (encodingMetadata.compression) {
+    decryptedBuffer = inflate(decryptedBuffer);
+  }
+
+  const [contentsMetadataBuffer, contentsBuffer] = splitBuffers(decryptedBuffer);
+  const metadata = JSON.parse(new TextDecoder().decode(contentsMetadataBuffer)) as T;
+
+  return { metadata, data: contentsBuffer };
+};
+```
+
+**encryption.ts** (src/utils/encryption.ts:27-41)
+
+Web Crypto API wrapper for AES-GCM decryption:
+
+```tsx
+export const decryptData = async (
+  iv: Uint8Array,
+  encrypted: Uint8Array | ArrayBuffer,
+  privateKey: string,
+): Promise<ArrayBuffer> => {
+  const key = await getCryptoKey(privateKey, 'decrypt');
+  return crypto.subtle.decrypt(
+    {
+      name: 'AES-GCM',
+      iv: iv as BufferSource,
+    },
+    key,
+    encrypted as BufferSource,
+  );
+};
+```
+
+## Design Patterns
+
+### State Management Pattern
+
+- **Centralized Store**: Single Zustand store for all application state
+- **Immutable Updates**: All state updates create new objects
+- **Side Effects**: Storage persistence happens synchronously within store actions
+
+### Component Communication
+
+- **Props Down**: Parent components pass data to children via props
+- **Store Actions Up**: Child components call store methods to trigger changes
+- **No Prop Drilling**: Direct store access via `useAppStore` hook
+
+### Key Remounting Strategy
+
+The app uses React's `key` prop to force Excalidraw remounting:
+
+```tsx
+<Excalidraw
+  key={currentTabId}  // Forces new instance on tab switch
+  onChange={handleOnChange}
+  initialData={{
+    elements: currentTab.elements,
+    appState: currentTab.appState,
+  }}
+/>
+```
+
+This ensures:
+- Clean slate for each tab
+- No state bleed between tabs
+- Proper initialization of Excalidraw internals
+
+## Performance Considerations
+
+1. **localStorage Writes**: Every change triggers localStorage write (synchronous)
+2. **Component Remounting**: Full Excalidraw remount on tab switch (expensive)
+3. **No Debouncing**: Drawing changes saved immediately
+4. **No Memoization**: Components re-render on any store change
+
+## External Dependencies
+
+- **@excalidraw/excalidraw**: Core drawing engine
+- **zustand**: State management
+- **react-hook-form**: Form handling
+- **zod**: Schema validation
+- **axios**: HTTP requests
+- **pako**: Compression/decompression
+- **clsx**: Conditional CSS classes

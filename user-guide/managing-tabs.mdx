@@ -1,0 +1,122 @@
+---
+title: Managing Tabs
+description: Learn how to create, rename, delete, and switch between tabs in Excalidraw Multi-Tabs
+---
+
+Excalidraw Multi-Tabs lets you work with multiple drawings simultaneously using a familiar tab-based interface. Each tab contains an independent Excalidraw canvas with its own elements and settings.
+
+## Creating a New Tab
+
+There are two ways to create a new tab:
+
+### Using the Plus Button
+
+<Steps>
+  <Step title="Click the plus icon">
+    Look for the **+** button in the tab bar at the top of the screen, located to the right of your existing tabs.
+  </Step>
+  
+  <Step title="New tab appears">
+    A new tab is automatically created with a default name like "Tab 2", "Tab 3", etc. The tab counter increments based on the highest tab ID in your workspace.
+  </Step>
+  
+  <Step title="Start drawing">
+    The new tab becomes active immediately, showing an empty canvas ready for your drawings.
+  </Step>
+</Steps>
+
+### Via Import
+
+You can also create a new tab by importing an existing Excalidraw drawing. See [Importing Drawings](/user-guide/importing-drawings) for details.
+
+## Switching Between Tabs
+
+Switching between tabs is simple and instant:
+
+<Steps>
+  <Step title="Click any tab">
+    Click on any tab in the tab bar to switch to that canvas.
+  </Step>
+  
+  <Step title="View your drawing">
+    The canvas immediately displays all elements and settings from that tab. Your work in other tabs remains unchanged.
+  </Step>
+</Steps>
+
+<Note>
+The active tab is visually distinguished in the tab bar with a different background color, making it easy to see which canvas you're currently working on.
+</Note>
+
+## Renaming a Tab
+
+Give your tabs meaningful names to stay organized:
+
+<Steps>
+  <Step title="Activate the tab">
+    Click on the tab you want to rename to make it active (if it isn't already).
+  </Step>
+  
+  <Step title="Click the tab title">
+    Click directly on the tab's title text. This puts the tab into edit mode.
+  </Step>
+  
+  <Step title="Enter new name">
+    Type your desired tab name in the input field that appears.
+  </Step>
+  
+  <Step title="Save the change">
+    Press **Enter** or click outside the input field to save your new tab name. The name will be trimmed of extra whitespace automatically.
+  </Step>
+</Steps>
+
+<Tip>
+Press **Escape** while editing to cancel and revert to the previous tab name.
+</Tip>
+
+## Deleting a Tab
+
+Remove tabs you no longer need:
+
+<Steps>
+  <Step title="Activate the tab">
+    Click on the tab you want to delete to make it active.
+  </Step>
+  
+  <Step title="Click the trash icon">
+    A trash icon appears on the active tab. Click it to delete the tab.
+  </Step>
+  
+  <Step title="Confirm deletion (if needed)">
+    - If the tab contains drawings (elements), you'll see a confirmation dialog: "Are you sure you want to delete this tab?"
+    - If the tab is empty, it will be deleted immediately without confirmation
+  </Step>
+  
+  <Step title="Tab is removed">
+    After deletion, the application automatically switches to the nearest remaining tab—the tab to the left if one exists, otherwise the first tab.
+  </Step>
+</Steps>
+
+<Warning>
+You cannot delete the last remaining tab. At least one tab must always exist in the workspace.
+</Warning>
+
+## Tab Behavior Details
+
+### Automatic Switching
+
+When you create a new tab (either manually or via import), the application automatically switches to it so you can start working immediately.
+
+### Tab Persistence
+
+All tabs are automatically saved to your browser's local storage whenever you:
+- Create a new tab
+- Switch between tabs
+- Rename a tab
+- Delete a tab
+- Update drawings within a tab
+
+This ensures your work is preserved even if you close the browser. See [Local Storage](/user-guide/local-storage) for more details.
+
+### Tab Numbering
+
+Tab names default to "Tab 1", "Tab 2", etc. The numbering is based on internal tab IDs, which increment from the highest existing ID. This means if you delete "Tab 2" and create a new tab, it won't reuse that number—it will continue from where the sequence left off.

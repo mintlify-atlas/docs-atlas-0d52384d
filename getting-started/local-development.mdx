@@ -1,0 +1,326 @@
+---
+title: 'Local Development'
+description: 'Set up Excalidraw Multi-Tabs for local development'
+---
+
+Learn how to set up a local development environment to contribute to or customize Excalidraw Multi-Tabs.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+- **Node.js**: Version 20 or higher (20.19.2 recommended)
+- **pnpm**: Version 10
+- **Git**: For cloning the repository
+
+## Installation
+
+<Steps>
+  <Step title="Install pnpm">
+    If you don't have pnpm installed, install it globally:
+
+    ```bash
+    npm install -g pnpm@10
+    ```
+
+    Verify the installation:
+
+    ```bash
+    pnpm --version
+    ```
+  </Step>
+
+  <Step title="Clone the repository">
+    Clone the Excalidraw Multi-Tabs repository:
+
+    ```bash
+    git clone https://github.com/montejojorge/excalidraw-multi-tabs.git
+    cd excalidraw-multi-tabs
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all project dependencies using pnpm:
+
+    ```bash
+    pnpm install
+    ```
+
+    <Note>
+      The `pnpm install` command will install all dependencies listed in `package.json`, including React 19, Excalidraw 0.18.0, and development tools.
+    </Note>
+  </Step>
+</Steps>
+
+## Development Server
+
+<Steps>
+  <Step title="Start the development server">
+    Run the development server with hot module replacement:
+
+    ```bash
+    pnpm dev
+    ```
+
+    The application will start on `http://localhost:5173` (default Vite port).
+  </Step>
+
+  <Step title="Access the application">
+    Open your browser and navigate to:
+
+    ```
+    http://localhost:5173
+    ```
+
+    Any changes you make to the source code will automatically reload in the browser.
+  </Step>
+</Steps>
+
+## Available Scripts
+
+The project includes several useful scripts defined in `package.json`:
+
+### Development
+
+```bash
+pnpm dev
+```
+Starts the Vite development server with hot module replacement.
+
+### Building
+
+```bash
+pnpm build
+```
+Compiles TypeScript and builds the production-ready application to the `dist/` directory.
+
+<Note>
+  The build process runs `tsc -b` first to check types, then `vite build` to create the optimized production bundle.
+</Note>
+
+### Preview Production Build
+
+```bash
+pnpm preview
+```
+Locally preview the production build before deploying.
+
+### Code Quality
+
+<CodeGroup>
+```bash Type Checking
+pnpm typecheck
+```
+
+```bash Linting
+pnpm lint
+```
+
+```bash Linting (Auto-fix)
+pnpm lint:fix
+```
+
+```bash Format Code
+pnpm prettier
+```
+</CodeGroup>
+
+## Project Structure
+
+Key directories and files:
+
+```
+excalidraw-multi-tabs/
+├── src/                  # Source code
+│   ├── components/       # React components
+│   ├── hooks/           # Custom React hooks
+│   ├── stores/          # Zustand state management
+│   └── utils/           # Utility functions
+├── public/              # Static assets
+├── dist/                # Production build output (generated)
+├── package.json         # Project dependencies and scripts
+├── vite.config.ts       # Vite configuration
+├── tsconfig.json        # TypeScript configuration
+└── Dockerfile          # Docker build configuration
+```
+
+## Technology Stack
+
+Excalidraw Multi-Tabs is built with:
+
+- **Framework**: React 19.1.1
+- **Drawing Library**: @excalidraw/excalidraw 0.18.0
+- **Build Tool**: Vite 7.1.7
+- **Language**: TypeScript 5.8.3
+- **Styling**: Tailwind CSS 4.1.13
+- **State Management**: Zustand 5.0.8
+- **Form Handling**: React Hook Form 7.63.0
+- **Validation**: Zod 4.1.11
+
+## Development Workflow
+
+<Steps>
+  <Step title="Create a feature branch">
+    ```bash
+    git checkout -b feature/your-feature-name
+    ```
+  </Step>
+
+  <Step title="Make your changes">
+    Edit the source code in the `src/` directory. The dev server will hot-reload your changes.
+  </Step>
+
+  <Step title="Run quality checks">
+    Before committing, ensure your code passes all checks:
+
+    ```bash
+    pnpm typecheck && pnpm lint && pnpm prettier
+    ```
+  </Step>
+
+  <Step title="Build and test">
+    Verify the production build works:
+
+    ```bash
+    pnpm build
+    pnpm preview
+    ```
+  </Step>
+
+  <Step title="Commit your changes">
+    ```bash
+    git add .
+    git commit -m "Add your feature description"
+    ```
+  </Step>
+</Steps>
+
+## Environment Variables
+
+### VITE_BASE_PATH
+
+If you need to run the application at a subpath, create a `.env` file:
+
+```bash .env
+VITE_BASE_PATH=/your-subpath
+```
+
+The application will be accessible at `http://localhost:5173/your-subpath` during development.
+
+<Tip>
+  Vite automatically loads environment variables from `.env` files. Variables prefixed with `VITE_` are exposed to your application code.
+</Tip>
+
+## Building for Production
+
+<Steps>
+  <Step title="Run the build">
+    ```bash
+    pnpm build
+    ```
+
+    This will:
+    1. Run TypeScript compilation with `tsc -b`
+    2. Build the optimized bundle with Vite
+    3. Output files to the `dist/` directory
+  </Step>
+
+  <Step title="Preview the build">
+    Test the production build locally:
+
+    ```bash
+    pnpm preview
+    ```
+  </Step>
+
+  <Step title="Deploy the dist folder">
+    The `dist/` directory contains all the static files ready to be served by any web server (nginx, Apache, etc.).
+  </Step>
+</Steps>
+
+## Testing Your Changes with Docker
+
+To test your changes in a Docker environment:
+
+<Steps>
+  <Step title="Build the Docker image">
+    ```bash
+    docker build -t excalidraw-multi-tabs:dev .
+    ```
+
+    <Note>
+      The Dockerfile uses a multi-stage build that installs pnpm 10, runs `pnpm install --frozen-lockfile -r`, builds the app, and serves it with nginx.
+    </Note>
+  </Step>
+
+  <Step title="Run the container">
+    ```bash
+    docker run -p 3000:80 excalidraw-multi-tabs:dev
+    ```
+  </Step>
+
+  <Step title="Test the application">
+    Access the application at `http://localhost:3000`
+  </Step>
+</Steps>
+
+## Common Issues
+
+### Port Already in Use
+
+If Vite's default port (5173) is in use, it will automatically try the next available port. You can also specify a custom port:
+
+```bash
+pnpm dev -- --port 3000
+```
+
+### Dependency Installation Failures
+
+Ensure you're using pnpm version 10:
+
+```bash
+pnpm --version
+```
+
+If needed, reinstall pnpm:
+
+```bash
+npm install -g pnpm@10
+```
+
+### TypeScript Errors
+
+Run type checking to see all errors:
+
+```bash
+pnpm typecheck
+```
+
+### Linting Errors
+
+Auto-fix most linting issues:
+
+```bash
+pnpm lint:fix
+```
+
+## Contributing
+
+When you're ready to contribute:
+
+1. Fork the repository on GitHub
+2. Create a feature branch
+3. Make your changes following the code style
+4. Run all quality checks (`typecheck`, `lint`, `prettier`)
+5. Test your changes thoroughly
+6. Push to your fork and open a Pull Request
+
+<Tip>
+  Make sure to read the project's contribution guidelines and ensure all checks pass before submitting your PR.
+</Tip>
+
+## Next Steps
+
+<Card title="Docker Deployment" icon="docker" href="/getting-started/docker-deployment">
+  Learn how to deploy your changes using Docker
+</Card>
